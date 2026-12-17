@@ -309,7 +309,7 @@ export function Timer() {
                 : 'Stopwatch mode — finish & log whenever you stop'}
             </p>
 
-            {timer.mode === 'pomodoro' && (
+            {timer.mode === 'pomodoro' && timer.elapsedSeconds > 0 && (
               <div className="focus-progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                 <div style={{ width: `${pct}%` }} />
               </div>

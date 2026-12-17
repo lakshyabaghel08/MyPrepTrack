@@ -25,8 +25,8 @@
 }
 
 :root {
-  --font-sans: 'InterVariable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'NotoDevanagariVariable', 'Noto Sans Devanagari', sans-serif;
-  --font-display: 'ManropeVariable', 'InterVariable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Open Sans', 'InterVariable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'NotoDevanagariVariable', 'Noto Sans Devanagari', sans-serif;
+  --font-display: 'Poppins', 'ManropeVariable', 'InterVariable', ui-sans-serif, system-ui, sans-serif;
   --font-deva: 'NotoDevanagariVariable', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Mangal', 'Nirmala UI', system-ui, sans-serif;
   --font-mono: ui-monospace, 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
   --radius-xs: 6px;
@@ -50,72 +50,72 @@ html[data-density='compact'] {
   --gap-grid: 12px;
 }
 
-/* Dark Theme — Focused Study Desk */
+/* Dark Theme — Swiss Slate (Focus Blue + Session Green) */
 html[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #0d111a;
-  --bg-soft: #101622;
-  --sidebar-bg: #101521;
-  --surface: #141b29;
-  --surface-2: #1b2436;
-  --surface-3: #243047;
-  --line: rgba(148, 163, 204, 0.18);
-  --line-strong: rgba(148, 163, 204, 0.34);
-  --text: #eef2fa;
-  --text-soft: #b6c1de;
-  --text-faint: #8f9cc0;
-  --accent: #7f9aff;
-  --accent-strong: #3d5be6; /* >= 5.1:1 AA contrast with #ffffff */
-  --accent-soft: rgba(127, 154, 255, 0.16);
+  --bg: #0B1120;
+  --bg-soft: #0F172A;
+  --sidebar-bg: #0F172A;
+  --surface: #131C31;
+  --surface-2: #1A2540;
+  --surface-3: #233152;
+  --line: rgba(148, 163, 184, 0.16);
+  --line-strong: rgba(148, 163, 184, 0.30);
+  --text: #F8FAFC;
+  --text-soft: #CBD5E1;
+  --text-faint: #94A3B8;
+  --accent: #60A5FA;
+  --accent-strong: #2563EB; /* >= 5.1:1 AA contrast with #ffffff */
+  --accent-soft: rgba(59, 130, 246, 0.16);
   --on-accent: #ffffff;
-  --ok: #34d399;
-  --ok-soft: rgba(52, 211, 153, 0.14);
-  --warn: #fbbf24;
+  --ok: #10B981;
+  --ok-soft: rgba(16, 185, 129, 0.14);
+  --warn: #FBBF24;
   --warn-soft: rgba(251, 191, 36, 0.14);
-  --bad: #f87171;
+  --bad: #F87171;
   --bad-soft: rgba(248, 113, 113, 0.14);
-  --info: #38bdf8;
+  --info: #38BDF8;
   --info-soft: rgba(56, 189, 248, 0.14);
-  --geo: #2dd4bf;
+  --geo: #2DD4BF;
   --geo-soft: rgba(45, 212, 191, 0.14);
-  --shadow: 0 12px 32px rgba(3, 8, 28, 0.45);
-  --shadow-soft: 0 2px 8px rgba(3, 8, 28, 0.25);
-  --scroll-thumb: rgba(148, 163, 204, 0.26);
-  --chart-grid: rgba(148, 163, 204, 0.12);
+  --shadow: 0 12px 32px rgba(2, 6, 23, 0.5);
+  --shadow-soft: 0 2px 8px rgba(2, 6, 23, 0.28);
+  --scroll-thumb: rgba(148, 163, 184, 0.28);
+  --chart-grid: rgba(148, 163, 184, 0.14);
 }
 
-/* Light Theme — Cool Archival Paper */
+/* Light Theme — Minimalism & Swiss Style (Focus Blue + Session Green) */
 html[data-theme='light'] {
   color-scheme: light;
-  --bg: #f5f6f8;
-  --bg-soft: #eef0f4;
-  --sidebar-bg: #fafbfc;
-  --surface: #ffffff;
-  --surface-2: #eff1f5;
-  --surface-3: #e3e6ee;
-  --line: rgba(23, 32, 60, 0.13);
-  --line-strong: rgba(23, 32, 60, 0.26);
-  --text: #121826;
-  --text-soft: #404a64;
-  --text-faint: #55617f;
-  --accent: #3151e8;
-  --accent-strong: #2643cc; /* >= 6.8:1 AA contrast with #ffffff */
-  --accent-soft: rgba(49, 81, 232, 0.1);
+  --bg: #F8FAFC;
+  --bg-soft: #F1F5FD;
+  --sidebar-bg: #FFFFFF;
+  --surface: #FFFFFF;
+  --surface-2: #F1F5FD;
+  --surface-3: #E4ECFC;
+  --line: rgba(15, 23, 42, 0.11);
+  --line-strong: rgba(15, 23, 42, 0.21);
+  --text: #0F172A;
+  --text-soft: #334155;
+  --text-faint: #475569;
+  --accent: #2563EB;
+  --accent-strong: #1D4ED8; /* >= 6.7:1 AA contrast with #ffffff */
+  --accent-soft: rgba(37, 99, 235, 0.10);
   --on-accent: #ffffff;
-  --ok: #0d8f60;
-  --ok-soft: rgba(13, 143, 96, 0.11);
-  --warn: #a64d09;
+  --ok: #059669;
+  --ok-soft: rgba(5, 150, 105, 0.11);
+  --warn: #B45309;
   --warn-soft: rgba(217, 119, 6, 0.12);
-  --bad: #cf2323;
-  --bad-soft: rgba(207, 35, 35, 0.1);
-  --info: #027bb8;
-  --info-soft: rgba(2, 123, 184, 0.1);
-  --geo: #0c857a;
-  --geo-soft: rgba(12, 133, 122, 0.11);
-  --shadow: 0 10px 28px rgba(18, 24, 38, 0.1);
-  --shadow-soft: 0 1px 2px rgba(18, 24, 38, 0.04);
-  --scroll-thumb: rgba(23, 32, 60, 0.25);
-  --chart-grid: rgba(23, 32, 60, 0.1);
+  --bad: #DC2626;
+  --bad-soft: rgba(220, 38, 38, 0.10);
+  --info: #0284C7;
+  --info-soft: rgba(2, 132, 199, 0.10);
+  --geo: #0D9488;
+  --geo-soft: rgba(13, 148, 136, 0.11);
+  --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --scroll-thumb: rgba(15, 23, 42, 0.22);
+  --chart-grid: rgba(15, 23, 42, 0.09);
 }
 
 *, *::before, *::after { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
@@ -623,9 +623,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
   margin-bottom: var(--gap-grid);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 88%, var(--ok) 12%), color-mix(in srgb, var(--bg) 90%, var(--geo) 10%));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 84%, var(--ok) 16%), color-mix(in srgb, var(--bg) 86%, var(--geo) 14%));
   --focus-accent: var(--ok);
-  --focus-glow: radial-gradient(ellipse 65% 70% at 50% 18%, color-mix(in srgb, var(--ok) 12%, transparent), transparent 76%);
+  --focus-glow: radial-gradient(ellipse 68% 72% at 50% 22%, color-mix(in srgb, var(--ok) 16%, transparent), transparent 76%);
   --fc-flip-duration: 300ms;
   --fc-flip-ease: cubic-bezier(0.37, 0, 0.63, 1);
   --focus-mask-opaque: #000000;
@@ -736,8 +736,10 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 @keyframes shootingStar { 0% { transform: translate3d(0, 0, 0) rotate(20deg); opacity: 0; } 20% { opacity: 0.75; } 100% { transform: translate3d(420px, 180px, 0) rotate(20deg); opacity: 0; } }
 
 /* Stage overlay above atmosphere */
-.focus-stage-inner { position: relative; z-index: 1; padding: 22px 24px 26px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.focus-stage-inner { position: relative; z-index: 1; padding: 22px 24px 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .focus-stage-top { width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.focus-stage-top .seg { justify-self: start; width: fit-content; }
+.focus-workspace .seg button.active { color: var(--focus-accent); }
 .focus-phase { justify-self: center; font-size: 11px; font-weight: 800; letter-spacing: 0.16em; color: var(--focus-accent); }
 .focus-sound-state { display: inline-flex; align-items: center; gap: 6px; color: var(--text-faint); font-size: 12.5px; }
 .focus-clock-holder { display: flex; justify-content: center; width: 100%; margin: 14px 0 4px; }
@@ -749,7 +751,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
   --fc-group-gap: 4px;
   --fc-radius: var(--radius-sm);
   display: flex; gap: var(--fc-gap); align-items: center; justify-content: center;
-  max-width: 100%; font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; user-select: none;
+  max-width: 100%; font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0; user-select: none;
 }
 .flip-group { display: flex; gap: var(--fc-group-gap); }
 .flip-colon {
@@ -793,17 +795,21 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 @keyframes flipBottom { 0% { transform: rotateX(90deg); filter: brightness(0.6); } 100% { transform: rotateX(0deg); filter: brightness(1); } }
 
 .focus-clock-caption { color: var(--text-soft); font-size: 12.5px; text-align: center; }
-.focus-progress { width: min(440px, 76%); height: 3px; border-radius: 999px; background: var(--line); overflow: hidden; }
-.focus-progress > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--focus-accent)); transition: width 0.35s linear; }
-.focus-current-work { width: min(540px, 100%); margin-top: 4px; }
+.focus-progress { width: min(440px, 76%); height: 4px; border-radius: 999px; background: color-mix(in srgb, var(--focus-accent) 16%, transparent); overflow: hidden; }
+.focus-progress > div { height: 100%; border-radius: 999px; background: var(--focus-accent); transition: width 0.35s linear; }
+.focus-current-work { width: min(500px, 100%); margin-top: 2px; }
 .focus-current-work input {
   width: 100%; border: 1px solid var(--line-strong); border-radius: var(--radius);
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   padding: 10px 14px; font-size: 14px; text-align: center; outline: none;
 }
-.focus-current-work input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.focus-current-work input:focus { border-color: var(--focus-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-accent) 18%, transparent); }
 .focus-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
-.focus-primary { min-width: 146px; min-height: 44px; font-weight: 680; }
+.focus-primary { min-width: 152px; min-height: 44px; font-weight: 680; }
+.focus-workspace .btn.primary.focus-primary:not(.pause) {
+  background: var(--focus-accent); border-color: var(--focus-accent); color: #ffffff;
+}
 .focus-primary.pause { background: var(--surface-3); border-color: var(--line-strong); color: var(--text); }
 
 /* Focus Fullscreen — Receding Chrome + Massive Witherwood Split-Flap Centerpiece */
@@ -927,6 +933,7 @@ html.focus-fs-lock { overflow: hidden; }
   .hub-tab:hover { background: var(--surface-2); color: var(--text); }
   .btn:hover:not(:disabled) { background: var(--surface-2); }
   .btn.primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+  .focus-workspace .btn.primary.focus-primary:not(.pause):hover:not(:disabled) { background: color-mix(in srgb, var(--focus-accent) 88%, #000); border-color: color-mix(in srgb, var(--focus-accent) 88%, #000); }
   .btn.ghost:hover:not(:disabled), .btn.quiet:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line); color: var(--text); }
   .icon-btn:hover { background: var(--surface-2); border-color: var(--line); color: var(--text); }
   .toast-close:hover { background: var(--surface-2); color: var(--text); }
