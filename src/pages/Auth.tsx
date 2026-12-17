@@ -62,11 +62,30 @@ export function AuthPage() {
             <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
               <div className="field">
                 <label>Email</label>
-                <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" autoFocus />
+                <input
+                  className="input"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  enterKeyHint="next"
+                  autoFocus
+                />
               </div>
               <div className="field">
                 <label>Password</label>
-                <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Your password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} />
+                <input
+                  className="input"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Your password"
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                  enterKeyHint="done"
+                />
               </div>
               {mode === 'signin' && (
                 <label className="checkbox-row">

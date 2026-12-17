@@ -1,7 +1,46 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { SoundscapeId } from './soundEngine';
 
 export type FocusAtmosphereKind = SoundscapeId | 'night';
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(
+    () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+  );
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if (!mq) return;
+    const onChange = () => setReduced(mq.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+  return reduced;
+}
+
+/** Deterministic PRNG so atmosphere particles render identically across re-renders without layout flash. */
+function seeded(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Exact Witherwood leaf parameters: 12 delicate 5px leaves, linear diagonal fall (20–45s), opacity 0.2–0.6. */
+const WITHERWOOD_LEAVES = (() => {
+  const rand = seeded(20261217);
+  return Array.from({ length: 12 }, (_, i) => ({
+    id: i,
+    sx: `${(rand() * 100).toFixed(2)}%`,
+    ex: `${((rand() - 0.5) * 60).toFixed(2)}%`,
+    dur: `${(20 + rand() * 25).toFixed(2)}s`,
+    op: Number((0.2 + rand() * 0.4).toFixed(3)),
+    rot: `${Math.round(360 + rand() * 720)}deg`,
+    delay: `${(rand() * -30).toFixed(2)}s`,
+  }));
+})();
 
 const RAIN_DROPS = Array.from({ length: 84 }, (_, i) => {
   const far = i % 3 === 0;
@@ -13,24 +52,6 @@ const RAIN_DROPS = Array.from({ length: 84 }, (_, i) => {
     opacity: far ? 0.12 + (i % 4) * 0.03 : 0.2 + (i % 4) * 0.05,
     dur: (far ? 1.55 + (i % 5) * 0.18 : 0.95 + (i % 6) * 0.12) + 's',
     delay: -((i % 20) * 0.14) + 's',
-  };
-});
-
-const LEAVES = Array.from({ length: 16 }, (_, i) => {
-  const depth = i % 3;
-  const scale = depth === 0 ? 0.72 : depth === 2 ? 1.15 : 1;
-  return {
-    id: i,
-    depth,
-    tone: i % 3,
-    size: (6 + (i % 4) * 2) * scale,
-    left: `${(i * 19 + 7) % 94}%`,
-    drift: `${((i % 5) - 2) * 36}px`,
-    sway: `${8 + (i % 4) * 4}px`,
-    rot: `${(i % 2 ? 1 : -1) * (360 + (i % 4) * 90)}deg`,
-    dur: `${22 + (i % 6) * 4}s`,
-    delay: `-${(i * 2.1).toFixed(1)}s`,
-    op: (0.24 + (i % 3) * 0.08) * (depth === 0 ? 0.65 : 1),
   };
 });
 
@@ -46,10 +67,7 @@ const STARS = Array.from({ length: 42 }, (_, i) => ({
 
 export function FocusAtmosphere({ kind }: { kind: FocusAtmosphereKind }) {
   const [meteors, setMeteors] = useState<Array<{ id: number; left: string; top: string; width: number }>>([]);
-  const reducedMotion = useMemo(
-    () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
-    [],
-  );
+  const reducedMotion = usePrefersReducedMotion();
 
   useEffect(() => {
     if (kind !== 'night' || reducedMotion) {
@@ -80,21 +98,18 @@ export function FocusAtmosphere({ kind }: { kind: FocusAtmosphereKind }) {
       </div>
       {!reducedMotion && (kind === 'woodland' || kind === 'lotr') && (
         <div className="leaf-veil">
-          {LEAVES.map((l) => (
+          {WITHERWOOD_LEAVES.map((l) => (
             <div
               key={l.id}
-              className={`particle-leaf depth-${l.depth} ${l.tone === 1 ? 'tone-b' : l.tone === 2 ? 'tone-c' : ''}`}
+              className="particle-leaf"
               style={
                 {
-                  width: l.size,
-                  height: l.size,
-                  '--left': l.left,
-                  '--drift': l.drift,
-                  '--sway': l.sway,
-                  '--rot': l.rot,
+                  '--sx': l.sx,
+                  '--ex': l.ex,
                   '--dur': l.dur,
-                  '--delay': l.delay,
                   '--op': l.op,
+                  '--rot': l.rot,
+                  animationDelay: l.delay,
                 } as React.CSSProperties
               }
             />

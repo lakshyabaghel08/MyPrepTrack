@@ -2,9 +2,12 @@
 <html lang="en" data-theme="light" data-density="comfortable">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="PrePTracK — Unified UPSC CSE & MPPSC preparation, PYQ test engine, spaced repetition, and deep-focus sanctuary." />
-  <meta id="themeColorMeta" name="theme-color" content="#f4f6fb" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="description" content="PrePTracK — Unified UPSC CSE & MPPSC preparation, PYQ test engine, spaced repetition, and deep Focus." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f5f6f8" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d111a" />
+  <meta id="themeColorMeta" name="theme-color" content="#f5f6f8" />
   <title>PrePTracK — UPSC & MPPSC Preparation</title>
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16.png" />
@@ -23,7 +26,7 @@
         var d = localStorage.getItem('mpt.density') || 'comfortable';
         document.documentElement.dataset.density = d === 'compact' ? 'compact' : 'comfortable';
         var meta = document.getElementById('themeColorMeta');
-        if (meta) meta.setAttribute('content', t === 'dark' ? '#0b1020' : '#f4f6fb');
+        if (meta) meta.setAttribute('content', t === 'dark' ? '#0d111a' : '#f5f6f8');
       } catch (e) {}
     })();
   </script>

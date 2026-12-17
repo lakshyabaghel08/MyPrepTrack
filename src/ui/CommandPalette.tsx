@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { syllabus } from '../data/syllabus';
 import { usePractice } from '../store/practiceStore';
 import { useStore } from '../store/store';
+import { Icon } from './icons';
 import { navigate } from './router';
 
 interface PaletteItem {
@@ -16,14 +17,19 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [query, setQuery] = useState('');
   const [idx, setIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+  const listId = useId();
   const { db, updateSettings } = useStore();
   const { questionIndex, tests } = usePractice();
 
   useEffect(() => {
     if (open) {
+      prevFocusRef.current = document.activeElement as HTMLElement | null;
       setQuery('');
       setIdx(0);
-      window.setTimeout(() => inputRef.current?.focus(), 20);
+      inputRef.current?.focus();
+    } else {
+      prevFocusRef.current?.focus?.();
     }
   }, [open]);
 
@@ -31,7 +37,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const q = query.trim().toLowerCase();
     const go: PaletteItem[] = [
       { id: 'go-dash', group: 'Go', title: 'Today / Dashboard', hint: 'Overview', action: () => navigate('/dashboard') },
-      { id: 'go-timer', group: 'Go', title: 'Study Timer & Sanctuary', hint: 'Focus', action: () => navigate('/timer') },
+      { id: 'go-timer', group: 'Go', title: 'Focus', hint: 'Timer & Sound', action: () => navigate('/timer') },
       { id: 'go-forest', group: 'Go', title: 'Forest Canopy', hint: 'Focus', action: () => navigate('/forest') },
       { id: 'go-tasks', group: 'Go', title: 'Daily Planner', hint: 'Plan', action: () => navigate('/tasks') },
       { id: 'go-cal', group: 'Go', title: 'Calendar', hint: 'Plan', action: () => navigate('/calendar') },
@@ -143,7 +149,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   return (
     <div
-      className="overlay"
+      className="overlay instant"
       role="dialog"
       aria-modal="true"
       aria-label="Command palette"
@@ -153,10 +159,18 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     >
       <div className="modal wide palette-modal">
         <div className="palette-head">
-          <span className="muted">⌘K</span>
+          <Icon name="search" size={16} className="muted" />
           <input
             ref={inputRef}
             className="palette-input"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-activedescendant={items[idx] ? `${listId}-${items[idx].id}` : undefined}
+            aria-autocomplete="list"
+            enterKeyHint="search"
+            autoCapitalize="none"
+            autoCorrect="off"
             placeholder="Jump to any screen, switch UPSC/MPPSC track, or search topics & questions…"
             value={query}
             onChange={(e) => {
@@ -181,7 +195,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             Esc
           </button>
         </div>
-        <div className="palette-list">
+        <div id={listId} className="palette-list" role="listbox">
           {items.length === 0 ? (
             <div className="empty" style={{ padding: 24 }}>
               <div className="small">No matches for "{query}"</div>
@@ -189,7 +203,10 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           ) : (
             items.map((it, i) => (
               <button
+                id={`${listId}-${it.id}`}
                 key={it.id}
+                role="option"
+                aria-selected={i === idx}
                 className={`palette-item ${i === idx ? 'active' : ''}`}
                 onMouseEnter={() => setIdx(i)}
                 onClick={() => runItem(it)}

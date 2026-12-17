@@ -36,7 +36,10 @@ export type IconName =
   | 'chevronLeft'
   | 'chevronRight'
   | 'check'
-  | 'flame';
+  | 'flame'
+  | 'close'
+  | 'help'
+  | 'alert';
 
 const PATHS: Record<IconName, React.ReactNode> = {
   today: (
@@ -219,6 +222,21 @@ const PATHS: Record<IconName, React.ReactNode> = {
   chevronRight: <path d="m9 18 6-6-6-6" />,
   check: <path d="m5 12 4.5 4.5L19 7" />,
   flame: <path d="M12 22c4.4 0 7-3.1 7-7 0-4.2-3.3-7.6-5.6-10.5-.3-.4-.9-.2-1 .3-.3 1.7-1.2 3.1-2.5 3.9-.2.1-.5 0-.5-.3 0-1.6-.6-3-1.4-4-.3-.3-.8-.2-.9.2C5.6 8.3 5 11.4 5 15c0 3.9 2.6 7 7 7Z" />,
+  close: <path d="M18 6 6 18M6 6l12 12" />,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5" />
+      <circle cx="12" cy="16.8" r="0.6" fill="currentColor" stroke="none" />
+    </>
+  ),
+  alert: (
+    <>
+      <path d="M12 9v4" />
+      <circle cx="12" cy="16.5" r="0.7" fill="currentColor" stroke="none" />
+      <path d="M10.3 3.9 2.4 17.5a1.8 1.8 0 0 0 1.6 2.7h16a1.8 1.8 0 0 0 1.6-2.7L13.7 3.9a1.9 1.9 0 0 0-3.4 0Z" />
+    </>
+  ),
 };
 
 export function Icon({ name, size = 16, className = '' }: { name: IconName; size?: number; className?: string }) {

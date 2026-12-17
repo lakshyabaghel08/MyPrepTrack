@@ -17,7 +17,7 @@ export function applyTheme(theme: Theme, updateSettings?: ThemeSetter): void {
   updateSettings?.({ theme });
   document.documentElement.dataset.theme = theme;
   const meta = document.getElementById('themeColorMeta');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1020' : '#f4f6fb');
+  if (meta) meta.setAttribute('content', theme === 'dark' ? '#0d111a' : '#f5f6f8');
   try {
     localStorage.setItem('mpt.theme', theme);
     localStorage.setItem('mup.theme', theme);

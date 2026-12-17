@@ -395,9 +395,9 @@ export function FocusTimerProvider({ children }: { children: React.ReactNode }) 
     try {
       const pipWin = await docPip.requestWindow({ width: 300, height: 220 });
       pipWin.document.body.innerHTML = `
-        <div style="margin:0;height:100vh;display:grid;place-items:center;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8ecf8;text-align:center;">
+        <div style="margin:0;height:100dvh;display:grid;place-items:center;font-family:system-ui,-apple-system,sans-serif;background:#0d111a;color:#eef2fa;text-align:center;">
           <div>
-            <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#6d8cff;font-weight:700" id="phase"></div>
+            <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#829dff;font-weight:700" id="phase"></div>
             <div style="font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;margin:8px 0" id="clock"></div>
             <div style="font-size:12px;color:#aab4d4" id="task"></div>
           </div>

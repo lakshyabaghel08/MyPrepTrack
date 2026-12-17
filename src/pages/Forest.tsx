@@ -49,7 +49,7 @@ export function Forest() {
           <div className="stat-extra">compressed across 4 canopy tiers</div>
         </Card>
         <Card className="stat-card">
-          <div className="stat-label">Total Sanctuary Time</div>
+          <div className="stat-label">Total Focus Time</div>
           <div className="stat-value">{fmtDuration(f.totalFocusMinutes)}</div>
           <div className="stat-extra">Best day: {fmtDuration(f.bestDayMinutes)}</div>
         </Card>
@@ -67,7 +67,7 @@ export function Forest() {
             <div className="empty" style={{ padding: 28 }}>
               <div className="big">🌱</div>
               <div className="title">Your clearing awaits</div>
-              <div className="small muted">Start a Pomodoro or Stopwatch block in Focus Sanctuary to plant trees here.</div>
+              <div className="small muted">Start a Pomodoro or Stopwatch block in Focus to plant trees here.</div>
             </div>
           ) : (
             layers.map(

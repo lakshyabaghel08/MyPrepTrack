@@ -9,7 +9,7 @@ import { usePractice } from '../store/practiceStore';
 import { downloadJsonFile } from '../store/db';
 import { useStore } from '../store/store';
 import type { DensityMode, ExamTrack, MppscSyllabusProgressRow } from '../types';
-import { Card, CardHead, Field, Modal } from '../ui/components';
+import { Card, CardHead, Confirm, Field, Modal } from '../ui/components';
 import { useToast } from '../ui/toast';
 
 export function Settings() {
@@ -41,6 +41,7 @@ export function Settings() {
   const { push } = useToast();
 
   const [confirmWipe, setConfirmWipe] = useState(false);
+  const [confirmSyllabusReset, setConfirmSyllabusReset] = useState(false);
   const [wipeText, setWipeText] = useState('');
   const [importStatus, setImportStatus] = useState<string | null>(null);
 
@@ -136,7 +137,7 @@ export function Settings() {
               </button>
             </div>
             <div className="tiny muted">
-              Local IndexedDB: {questionIndex.size} questions · {tests.length} tests · {attempts.length} attempts · {mistakes.length} mistakes · {revisions.length} revisions
+              Offline storage: {questionIndex.size} questions · {tests.length} tests · {attempts.length} attempts · {mistakes.length} mistakes · {revisions.length} revisions
             </div>
           </div>
         </Card>
@@ -247,13 +248,7 @@ export function Settings() {
       <Card className="card-pad" style={{ borderColor: 'var(--bad)' }}>
         <CardHead title="Reset & Wipe" />
         <div className="row wrap" style={{ gap: 10, marginTop: 12 }}>
-          <button
-            className="btn warn"
-            onClick={() => {
-              resetProgressOnly();
-              push('UPSC syllabus progress reset', 'info');
-            }}
-          >
+          <button className="btn warn" onClick={() => setConfirmSyllabusReset(true)}>
             Reset UPSC Syllabus Progress
           </button>
           <button className="btn bad" onClick={() => setConfirmWipe(true)}>
@@ -261,6 +256,19 @@ export function Settings() {
           </button>
         </div>
       </Card>
+
+      <Confirm
+        open={confirmSyllabusReset}
+        onClose={() => setConfirmSyllabusReset(false)}
+        onConfirm={() => {
+          resetProgressOnly();
+          push('UPSC syllabus progress reset', 'info');
+        }}
+        title="Reset UPSC syllabus progress?"
+        body="This resets completion, confidence, and R1–R5 states across all UPSC papers, subjects, and subtopics. Your tasks, PYQs, and Focus logs stay intact."
+        confirmLabel="Reset syllabus progress"
+        tone="warn"
+      />
 
       <Modal
         open={confirmWipe}

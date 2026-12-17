@@ -1,12 +1,12 @@
 {
   "name": "PrePTracK — UPSC & MPPSC Preparation",
   "short_name": "PrePTracK",
-  "description": "Unified UPSC CSE & MPPSC preparation tracker, PYQ practice engine, spaced repetition, and deep-focus forest sanctuary.",
+  "description": "Unified UPSC CSE & MPPSC preparation tracker, PYQ practice engine, spaced repetition, and deep Focus.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1020",
-  "theme_color": "#33436a",
+  "background_color": "#0d111a",
+  "theme_color": "#f5f6f8",
   "icons": [
     {
       "src": "./icons/icon-192.png",

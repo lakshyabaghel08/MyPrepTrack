@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { addDays, fmtClock, fmtDuration, startOfWeek, todayKey, WEEKDAY_LABELS } from '../lib/date';
 import { composeManualStartedAt } from '../lib/studyLog';
-import { syncThemeToEnvironment } from '../lib/theme';
 import { focusMinutesByApplicationDay, forestLevelForMinutes } from '../store/selectors';
 import { useStore } from '../store/store';
-import { Bar, Card, CardHead, Field, Modal, Seg } from '../ui/components';
+import { Bar, Card, CardHead, Confirm, Field, Modal, Seg } from '../ui/components';
 import { CircularClock, FlipClock } from '../ui/FlipClock';
 import { FocusAtmosphere } from '../ui/focusAtmosphere';
 import { MIN_LOGGABLE_SECONDS, useFocusTimer, type AtmosphereChoice } from '../ui/focusTimer';
@@ -26,16 +25,26 @@ const ATMOSPHERE_OPTIONS: Array<{ value: AtmosphereChoice; label: string }> = [
 ];
 
 export function Timer() {
-  const { db, updateSettings, logManualStudy } = useStore();
+  const { db, logManualStudy } = useStore();
   const timer = useFocusTimer();
   const { push } = useToast();
   const stageRef = useRef<HTMLDivElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [manualDate, setManualDate] = useState(todayKey());
   const [manualTime, setManualTime] = useState('');
   const [manualMins, setManualMins] = useState('45');
   const [manualTask, setManualTask] = useState('');
+
+  // Draft strings let the user backspace numeric duration fields freely before clamping on blur
+  const [focusDraft, setFocusDraft] = useState(String(timer.settings.focusMinutes));
+  const [breakDraft, setBreakDraft] = useState(String(timer.settings.breakMinutes));
+  const [longBreakDraft, setLongBreakDraft] = useState(String(timer.settings.longBreakMinutes));
+
+  useEffect(() => { setFocusDraft(String(timer.settings.focusMinutes)); }, [timer.settings.focusMinutes]);
+  useEffect(() => { setBreakDraft(String(timer.settings.breakMinutes)); }, [timer.settings.breakMinutes]);
+  useEffect(() => { setLongBreakDraft(String(timer.settings.longBreakMinutes)); }, [timer.settings.longBreakMinutes]);
 
   useEffect(() => {
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
@@ -104,13 +113,19 @@ export function Timer() {
       ? Math.min(100, Math.round((timer.elapsedSeconds / timer.targetSeconds) * 100))
       : 0;
 
-  const setAtmosphere = (atmosphere: AtmosphereChoice) => {
-    timer.updateTimerSettings({ atmosphere });
-    if (atmosphere === 'woodland' || atmosphere === 'night' || atmosphere === 'rainfall') {
-      syncThemeToEnvironment(atmosphere === 'rainfall' ? 'rain' : atmosphere, updateSettings);
-    } else {
-      syncThemeToEnvironment(atmosphere, updateSettings);
+  const requestReset = () => {
+    if (timer.phase === 'focus' && timer.elapsedSeconds >= MIN_LOGGABLE_SECONDS) {
+      setConfirmReset(true);
+      return;
     }
+    timer.reset();
+  };
+
+  const commitDurationDraft = (raw: string, fallback: number, min: number, max: number, key: 'focusMinutes' | 'breakMinutes' | 'longBreakMinutes', resetDraft: (v: string) => void) => {
+    const num = Number(raw.trim());
+    const clamped = raw.trim() === '' || !Number.isFinite(num) ? fallback : Math.max(min, Math.min(max, Math.round(num)));
+    resetDraft(String(clamped));
+    timer.updateTimerSettings({ [key]: clamped });
   };
 
   const submitManual = (e: React.FormEvent) => {
@@ -139,7 +154,9 @@ export function Timer() {
           ? 'environment-fireside'
           : timer.settings.atmosphere === 'ocean'
             ? 'environment-ocean'
-            : 'environment-woodland';
+            : timer.settings.atmosphere === 'lotr'
+              ? 'environment-shire'
+              : 'environment-woodland';
 
   const phaseWord =
     timer.mode === 'stopwatch'
@@ -152,8 +169,7 @@ export function Timer() {
     <>
       <div className="page-head">
         <div>
-          <span className="eyebrow">Protected, uninterrupted work</span>
-          <h1>Focus Sanctuary</h1>
+          <h1>Focus</h1>
           <div className="sub">
             {level.name} · {fmtDuration(todayMinutes)} today · {db.forest.livingTrees} living trees
           </div>
@@ -168,7 +184,7 @@ export function Timer() {
         </div>
       </div>
 
-      {/* Self-contained focus stage (atmosphere sits strictly inside this room) */}
+      {/* Self-contained focus stage (atmosphere & Night Sky stay local to this room) */}
       <section className={`focus-workspace ${envClass} ${fullscreen ? 'fullscreen' : ''}`} ref={stageRef}>
         <FocusAtmosphere kind={timer.settings.atmosphere} />
 
@@ -212,7 +228,7 @@ export function Timer() {
                   Finish &amp; log
                 </button>
               )}
-              <button className="btn ghost" onClick={timer.reset}>
+              <button className="btn ghost" onClick={requestReset}>
                 Reset
               </button>
             </div>
@@ -276,6 +292,7 @@ export function Timer() {
             <div className="focus-current-work">
               <input
                 aria-label="What are you focusing on? (optional)"
+                enterKeyHint="done"
                 value={timer.taskName}
                 onChange={(e) => timer.setTaskName(e.target.value)}
                 placeholder="What are you focusing on? (e.g. MPPSC Polity PYQs or Geography notes)"
@@ -296,7 +313,7 @@ export function Timer() {
                   Skip break
                 </button>
               )}
-              <button className="btn ghost" onClick={timer.reset} disabled={timer.elapsedSeconds === 0 && !timer.isRunning}>
+              <button className="btn ghost" onClick={requestReset} disabled={timer.elapsedSeconds === 0 && !timer.isRunning}>
                 Reset
               </button>
             </div>
@@ -354,7 +371,7 @@ export function Timer() {
       {/* Support Row: Timer & Sound + Recent Sessions */}
       <div className="grid cols-2 timer-support">
         <Card className="card-pad">
-          <CardHead title="Timer & Sound" hint="Durations, room atmosphere & audio" />
+          <CardHead title="Timer & Sound" hint="Clock face, atmosphere & audio" />
           <div className="focus-settings-groups">
             <div className="timer-setting">
               <span className="setting-label">Clock face</span>
@@ -369,91 +386,104 @@ export function Timer() {
             </div>
 
             {timer.mode === 'pomodoro' && (
-              <>
-                <div className="timer-setting">
-                  <span className="setting-label">Focus length</span>
-                  <div className="seg">
-                    {FOCUS_PRESETS.map((m) => (
-                      <button
-                        key={m}
-                        className={timer.settings.focusMinutes === m ? 'active' : ''}
-                        onClick={() => timer.updateTimerSettings({ focusMinutes: m })}
-                      >
-                        {m}m
-                      </button>
-                    ))}
-                  </div>
+              <div className="timer-setting">
+                <span className="setting-label">Focus length</span>
+                <div className="seg">
+                  {FOCUS_PRESETS.map((m) => (
+                    <button
+                      key={m}
+                      className={timer.settings.focusMinutes === m ? 'active' : ''}
+                      onClick={() => timer.updateTimerSettings({ focusMinutes: m })}
+                    >
+                      {m}m
+                    </button>
+                  ))}
                 </div>
-                <div className="settings-inline">
-                  <Field label="Focus (min)">
-                    <input
-                      type="number"
-                      min={1}
-                      max={180}
-                      className="input input-sm"
-                      value={timer.settings.focusMinutes}
-                      onChange={(e) => timer.updateTimerSettings({ focusMinutes: Math.max(1, Math.min(180, Number(e.target.value) || 25)) })}
-                    />
-                  </Field>
-                  <Field label="Break (min)">
-                    <input
-                      type="number"
-                      min={1}
-                      max={60}
-                      className="input input-sm"
-                      value={timer.settings.breakMinutes}
-                      onChange={(e) => timer.updateTimerSettings({ breakMinutes: Math.max(1, Math.min(60, Number(e.target.value) || 5)) })}
-                    />
-                  </Field>
-                  <Field label="Long break">
-                    <input
-                      type="number"
-                      min={1}
-                      max={60}
-                      className="input input-sm"
-                      value={timer.settings.longBreakMinutes}
-                      onChange={(e) => timer.updateTimerSettings({ longBreakMinutes: Math.max(1, Math.min(60, Number(e.target.value) || 15)) })}
-                    />
-                  </Field>
-                </div>
-              </>
+              </div>
             )}
 
-            <div className="timer-sound-group">
-              <div className="timer-sound-row">
-                <Field label="Atmosphere">
-                  <select className="input input-sm" value={timer.settings.atmosphere} onChange={(e) => setAtmosphere(e.target.value as AtmosphereChoice)}>
-                    {ATMOSPHERE_OPTIONS.map((a) => (
-                      <option key={a.value} value={a.value}>
-                        {a.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                <Field label="Ambient soundscape">
-                  <select
-                    className="input input-sm"
-                    value={timer.settings.soundscape}
-                    onChange={(e) => timer.updateTimerSettings({ soundscape: e.target.value as SoundscapeId })}
-                  >
-                    {(Object.keys(SOUNDSCAPE_LABELS) as SoundscapeId[]).map((id) => (
-                      <option key={id} value={id}>
-                        {SOUNDSCAPE_LABELS[id].label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              </div>
+            <div className="timer-sound-row">
+              <Field label="Atmosphere">
+                <select
+                  className="input input-sm"
+                  value={timer.settings.atmosphere}
+                  onChange={(e) => timer.updateTimerSettings({ atmosphere: e.target.value as AtmosphereChoice })}
+                >
+                  {ATMOSPHERE_OPTIONS.map((a) => (
+                    <option key={a.value} value={a.value}>
+                      {a.label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Ambient soundscape">
+                <select
+                  className="input input-sm"
+                  value={timer.settings.soundscape}
+                  onChange={(e) => timer.updateTimerSettings({ soundscape: e.target.value as SoundscapeId })}
+                >
+                  {(Object.keys(SOUNDSCAPE_LABELS) as SoundscapeId[]).map((id) => (
+                    <option key={id} value={id}>
+                      {SOUNDSCAPE_LABELS[id].label}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
 
-              <div className="timer-sound-controls">
-                <label className="setting-switch">
-                  <input
-                    type="checkbox"
-                    checked={timer.settings.soundEnabled}
-                    onChange={(e) => timer.updateTimerSettings({ soundEnabled: e.target.checked })}
-                  />
-                  Play ambient audio while focusing
-                </label>
+            <label className="setting-switch">
+              <input
+                type="checkbox"
+                checked={timer.settings.soundEnabled}
+                onChange={(e) => timer.updateTimerSettings({ soundEnabled: e.target.checked })}
+              />
+              Play ambient audio while focusing
+            </label>
+
+            <details className="focus-prefs">
+              <summary>Custom durations, volume &amp; bell preferences</summary>
+              <div className="stack" style={{ marginTop: 12 }}>
+                {timer.mode === 'pomodoro' && (
+                  <div className="settings-inline">
+                    <Field label="Focus (min)">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={180}
+                        className="input input-sm"
+                        value={focusDraft}
+                        onChange={(e) => setFocusDraft(e.target.value)}
+                        onBlur={() => commitDurationDraft(focusDraft, timer.settings.focusMinutes, 1, 180, 'focusMinutes', setFocusDraft)}
+                      />
+                    </Field>
+                    <Field label="Break (min)">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={60}
+                        className="input input-sm"
+                        value={breakDraft}
+                        onChange={(e) => setBreakDraft(e.target.value)}
+                        onBlur={() => commitDurationDraft(breakDraft, timer.settings.breakMinutes, 1, 60, 'breakMinutes', setBreakDraft)}
+                      />
+                    </Field>
+                    <Field label="Long break">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={60}
+                        className="input input-sm"
+                        value={longBreakDraft}
+                        onChange={(e) => setLongBreakDraft(e.target.value)}
+                        onBlur={() => commitDurationDraft(longBreakDraft, timer.settings.longBreakMinutes, 1, 60, 'longBreakMinutes', setLongBreakDraft)}
+                      />
+                    </Field>
+                  </div>
+                )}
+
                 <div className="row" style={{ gap: 10 }}>
                   <span className="tiny muted">Volume</span>
                   <input
@@ -477,41 +507,39 @@ export function Timer() {
                     Save offline
                   </button>
                 </div>
-              </div>
-            </div>
 
-            <div className="timer-sound-group" style={{ paddingBottom: 0 }}>
-              <div className="row wrap" style={{ gap: 14 }}>
-                <label className="setting-switch">
-                  <input
-                    type="checkbox"
-                    checked={timer.settings.breaksEnabled}
-                    onChange={(e) => timer.updateTimerSettings({ breaksEnabled: e.target.checked })}
-                  />
-                  Auto breaks
-                </label>
-                <label className="setting-switch">
-                  <input
-                    type="checkbox"
-                    checked={timer.settings.mindfulnessEnabled}
-                    onChange={(e) => timer.updateTimerSettings({ mindfulnessEnabled: e.target.checked })}
-                  />
-                  Mindfulness bell every
-                </label>
-                <select
-                  className="input input-sm"
-                  style={{ width: 92 }}
-                  value={timer.settings.mindfulnessInterval}
-                  onChange={(e) => timer.updateTimerSettings({ mindfulnessInterval: Number(e.target.value) })}
-                >
-                  {MINDFUL_INTERVALS.map((m) => (
-                    <option key={m} value={m}>
-                      {m} min
-                    </option>
-                  ))}
-                </select>
+                <div className="row wrap" style={{ gap: 14 }}>
+                  <label className="setting-switch">
+                    <input
+                      type="checkbox"
+                      checked={timer.settings.breaksEnabled}
+                      onChange={(e) => timer.updateTimerSettings({ breaksEnabled: e.target.checked })}
+                    />
+                    Auto breaks
+                  </label>
+                  <label className="setting-switch">
+                    <input
+                      type="checkbox"
+                      checked={timer.settings.mindfulnessEnabled}
+                      onChange={(e) => timer.updateTimerSettings({ mindfulnessEnabled: e.target.checked })}
+                    />
+                    Mindfulness bell every
+                  </label>
+                  <select
+                    className="input input-sm"
+                    style={{ width: 96 }}
+                    value={timer.settings.mindfulnessInterval}
+                    onChange={(e) => timer.updateTimerSettings({ mindfulnessInterval: Number(e.target.value) })}
+                  >
+                    {MINDFUL_INTERVALS.map((m) => (
+                      <option key={m} value={m}>
+                        {m} min
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </div>
+            </details>
           </div>
         </Card>
 
@@ -541,6 +569,19 @@ export function Timer() {
         </Card>
       </div>
 
+      <Confirm
+        open={confirmReset}
+        onClose={() => setConfirmReset(false)}
+        onConfirm={() => {
+          timer.reset();
+          push('Timer reset without saving', 'info');
+        }}
+        title="Discard active focus time?"
+        body={`You have ${fmtDuration(Math.round(timer.elapsedSeconds / 60))} on the clock. Resetting now discards this block unless you use "Finish & log" first.`}
+        confirmLabel="Discard block"
+        tone="warn"
+      />
+
       <Modal
         open={manualOpen}
         onClose={() => setManualOpen(false)}
@@ -561,7 +602,7 @@ export function Timer() {
               <input type="time" className="input" value={manualTime} onChange={(e) => setManualTime(e.target.value)} />
             </Field>
             <Field label="Duration (minutes)">
-              <input type="number" min={1} max={1440} className="input" value={manualMins} onChange={(e) => setManualMins(e.target.value)} />
+              <input type="number" inputMode="numeric" min={1} max={1440} className="input" value={manualMins} onChange={(e) => setManualMins(e.target.value)} />
             </Field>
             <Field label="Task / Topic">
               <input className="input" value={manualTask} onChange={(e) => setManualTask(e.target.value)} placeholder="e.g. Geography Paper II" />

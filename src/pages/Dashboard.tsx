@@ -64,39 +64,41 @@ export function Dashboard() {
     <>
       <div className="page-head dashboard-head">
         <div>
-          <span className="eyebrow">Study Command Centre</span>
           <h1>{greetingFor()}</h1>
           <div className="sub">
             {track === 'combined'
-              ? 'Unified UPSC CSE & MPPSC workspace'
+              ? 'Unified UPSC CSE & MPPSC study desk'
               : track === 'mppsc'
-                ? 'MPPSC Prelims & Mains workspace'
+                ? 'MPPSC Prelims & Mains study desk'
                 : `UPSC CSE ${db.settings.targetExamYear} · ${db.settings.optional} Optional`}
           </div>
         </div>
         {showUpsc && dates && (
           <div className={`exam-timeline ${timelineOpen ? 'open' : ''}`}>
-            <button className="exam-timeline-toggle" onClick={() => setTimelineOpen((v) => !v)}>
+            <button className="exam-timeline-toggle" onClick={() => setTimelineOpen((v) => !v)} aria-expanded={timelineOpen}>
               <Icon name="chevronRight" size={14} className="caret" />
               <span>
-                UPSC Prelims {db.settings.targetExamYear}: <b>{prelimsLeft}d</b>
+                UPSC Prelims {db.settings.targetExamYear}: <b className="mono">{prelimsLeft}d</b>
               </span>
             </button>
             <div className="exam-timeline-list">
-              <div className="row" style={{ justifyContent: 'space-between' }}><span>Prelims ({dates.prelims})</span><b>{prelimsLeft} days</b></div>
-              <div className="row" style={{ justifyContent: 'space-between' }}><span>Mains ({dates.mainsCommencement})</span><b>{mainsLeft} days</b></div>
+              <div className="row" style={{ justifyContent: 'space-between' }}><span>Prelims ({dates.prelims})</span><b className="mono">{prelimsLeft}d</b></div>
+              <div className="row" style={{ justifyContent: 'space-between' }}><span>Mains ({dates.mainsCommencement})</span><b className="mono">{mainsLeft}d</b></div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Primary Today Row */}
+      {/* Primary Today Cockpit */}
       <div className="dashboard-primary-grid">
         <Card className="today-study-card">
-          <span className="eyebrow">Today's Focus &amp; Forest</span>
+          <div className="row" style={{ width: '100%', justifyContent: 'space-between' }}>
+            <h2 style={{ fontSize: 16 }}>Today's Focus</h2>
+            <span className="chip">{forestLevel.name}</span>
+          </div>
           <div className="today-study-value mono">{fmtDuration(stats.todayMinutes)}</div>
-          <div className="tiny muted">
-            Target: {fmtDuration(db.settings.dailyTargetMinutes)} · {forestLevel.name}
+          <div className="tiny muted" style={{ marginBottom: 10 }}>
+            Target {fmtDuration(db.settings.dailyTargetMinutes)}
           </div>
           <Bar value={Math.min(100, (stats.todayMinutes / db.settings.dailyTargetMinutes) * 100)} tone="ok" />
           <div className="today-study-meta">
@@ -108,15 +110,20 @@ export function Dashboard() {
             <button className="btn primary" onClick={() => navigate('/timer')}>
               <Icon name="timer" size={15} /> Start Focus
             </button>
-            <button className="btn" onClick={() => navigate('/forest')}>
-              <Icon name="forest" size={15} /> Forest
+            {unfinishedTest && (
+              <button className="btn warn" onClick={() => navigate(`/runner/${encodeURIComponent(unfinishedTest.id)}`)}>
+                <Icon name="play" size={13} /> Resume Test
+              </button>
+            )}
+            <button className="btn ghost" onClick={() => navigate('/forest')}>
+              <Icon name="forest" size={15} /> Canopy
             </button>
           </div>
         </Card>
 
         <Card className="todays-plan-card card-pad">
           <CardHead
-            title="Today's Plan"
+            title="Today's Priority Plan"
             hint={`${todaysTasks.length} pending`}
             right={<button className="btn xs ghost" onClick={() => navigate('/tasks')}>Open planner</button>}
           />
@@ -129,28 +136,33 @@ export function Dashboard() {
                 </button>
               </div>
             ) : (
-              todaysTasks.map((t) => (
-                <button key={t.id} className="dashboard-task-row" onClick={() => toggleTask(t.id, t.status !== 'completed')}>
-                  <span className={`priority-dot ${t.deadline < today ? 'overdue' : t.priority}`} />
-                  <span>
-                    <b>{t.name}</b>
-                    <small>{t.subjectMapping || 'Study'}</small>
-                  </span>
-                  <em>{t.deadline < today ? 'Overdue' : t.startTime || 'Today'}</em>
-                </button>
-              ))
+              todaysTasks.map((t) => {
+                const overdue = t.deadline < today;
+                const badgeText = overdue ? 'Overdue' : t.priority === 'critical' ? 'Critical' : t.priority === 'high' ? 'High' : t.startTime || 'Today';
+                const badgeTone = overdue || t.priority === 'critical' ? 'bad' : t.priority === 'high' ? 'warn' : '';
+                return (
+                  <button key={t.id} className="dashboard-task-row" onClick={() => toggleTask(t.id, t.status !== 'completed')}>
+                    <span className={`priority-dot ${overdue ? 'overdue' : t.priority}`} aria-hidden="true" />
+                    <span>
+                      <b>{t.name}</b>
+                      <small>{t.subjectMapping || 'Study'}</small>
+                    </span>
+                    <span className={`chip ${badgeTone}`}>{badgeText}</span>
+                  </button>
+                );
+              })
             )}
           </div>
         </Card>
       </div>
 
-      {/* Standing & Quick Actions */}
-      <div className="dashboard-support-grid">
+      {/* Standing & Track Cards */}
+      <div className={`dashboard-support-grid ${showMppsc && showUpsc ? '' : 'single'}`}>
         {showMppsc && (
           <Card className="card-pad">
             <CardHead
-              title="MPPSC PYQ &amp; Syllabus"
-              hint="Bank coverage & revision"
+              title="MPPSC Practice &amp; Syllabus"
+              hint="PYQ bank coverage & revision"
               right={
                 <button className="btn xs primary" onClick={() => navigate('/smart')}>
                   <Icon name="smart" size={13} /> Smart Practice
@@ -163,11 +175,6 @@ export function Dashboard() {
               <div className="subject-box"><div className="tiny muted">2026 Syllabus</div><b className="mono">{mppscSyl.pct}%</b></div>
             </div>
             <div className="row wrap" style={{ gap: 8 }}>
-              {unfinishedTest && (
-                <button className="btn sm warn" onClick={() => navigate(`/runner/${encodeURIComponent(unfinishedTest.id)}`)}>
-                  <Icon name="play" size={12} /> Resume: {unfinishedTest.label}
-                </button>
-              )}
               <button className="btn sm" onClick={() => navigate('/test-centre')}>
                 <Icon name="testCentre" size={14} /> PYQ Papers
               </button>
@@ -182,18 +189,13 @@ export function Dashboard() {
         )}
 
         {showUpsc && (
-          <Card className="geo-priority-card card-pad">
-            <div className="geo-card-heading">
-              <div>
-                <span className="eyebrow">UPSC CSE Track</span>
-                <h2>{db.settings.optional} &amp; Syllabus</h2>
-              </div>
-              <div className="geo-overall">
-                <b className="mono">{stats.syllabus.pct}%</b>
-                <span>{stats.syllabus.done}/{stats.syllabus.total} subtopics</span>
-              </div>
-            </div>
-            <div className="geo-card-content">
+          <Card className="card-pad">
+            <CardHead
+              title={`${db.settings.optional} & UPSC Syllabus`}
+              hint={`${stats.syllabus.done}/${stats.syllabus.total} subtopics (${stats.syllabus.pct}%)`}
+              right={<span className="chip geo mono">{stats.syllabus.pct}%</span>}
+            />
+            <div className="geo-card-content" style={{ marginTop: 0 }}>
               <div>
                 <span className="tiny muted">Active Lecture Series</span>
                 <strong>{activeLec ? activeLec.subject : 'No series yet'}</strong>
@@ -218,24 +220,12 @@ export function Dashboard() {
             </div>
           </Card>
         )}
-
-        <Card className="quick-actions-card card-pad">
-          <CardHead title="Quick Launch" />
-          <div className="quick-action-grid">
-            <button onClick={() => navigate('/timer')}><Icon name="timer" size={18} />Focus</button>
-            <button onClick={() => navigate('/topic')}><Icon name="topic" size={18} />Topic Drill</button>
-            <button onClick={() => navigate('/current-affairs')}><Icon name="affairs" size={18} />Current Affairs</button>
-            <button onClick={() => navigate('/analytics')}><Icon name="analytics" size={18} />Analytics</button>
-          </div>
-        </Card>
       </div>
 
       {/* Charts */}
       <div className="dashboard-section-title">
-        <div>
-          <span className="eyebrow">Insights</span>
-          <h2>Weekly Momentum</h2>
-        </div>
+        <h2>Weekly Momentum</h2>
+        <button className="btn xs ghost" onClick={() => navigate('/analytics')}>Full analytics →</button>
       </div>
       <div className="dashboard-analytics-grid">
         <Card className="study-hours-chart card-pad">

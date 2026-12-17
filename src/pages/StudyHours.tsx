@@ -4,6 +4,7 @@ import { focusMinutesByApplicationDay } from '../store/selectors';
 import { useStore } from '../store/store';
 import { ColumnsChart, Heatmap, Sparkline } from '../ui/charts';
 import { Card, CardHead, Empty } from '../ui/components';
+import { Icon } from '../ui/icons';
 import { navigate } from '../ui/router';
 
 export function StudyHours() {
@@ -69,9 +70,11 @@ export function StudyHours() {
       <div className="page-head">
         <div>
           <h1>Study Hours & Consistency</h1>
-          <div className="sub">Focus blocks from Focus Sanctuary & manual logs · 4:00 AM study day boundary</div>
+          <div className="sub">Focus blocks &amp; manual study logs · 4:00 AM study-day boundary</div>
         </div>
-        <button className="btn primary" onClick={() => navigate('/timer')}>⏱ Open Focus Sanctuary</button>
+        <button className="btn primary" onClick={() => navigate('/timer')}>
+          <Icon name="timer" size={15} /> Open Focus
+        </button>
       </div>
 
       <div className="grid cols-5" style={{ marginBottom: 14 }}>

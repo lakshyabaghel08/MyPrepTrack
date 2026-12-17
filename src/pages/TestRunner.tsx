@@ -284,7 +284,7 @@ export function TestRunner() {
               </div>
             )}
             <button className="btn xs" onClick={() => setFocusMode((v) => !v)} title="Shortcut: D">
-              {focusMode ? 'Exit Focus' : 'Focus (D)'}
+              {focusMode ? 'Exit Zen View' : 'Zen View (D)'}
             </button>
             <button className="btn xs" onClick={() => window.print()}>Print</button>
             <button className="btn sm primary" onClick={() => setSubmitOpen(true)}>Submit Test</button>

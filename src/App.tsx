@@ -35,7 +35,7 @@ function Router() {
 
   if (authState === 'loading') {
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
+      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
         <div style={{ textAlign: 'center' }}>
           <img
             className="brand-mark"
