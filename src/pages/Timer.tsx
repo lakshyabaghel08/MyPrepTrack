@@ -1,19 +1,29 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { fmtClock, fmtDuration, todayKey } from '../lib/date';
+import { addDays, fmtClock, fmtDuration, startOfWeek, todayKey, WEEKDAY_LABELS } from '../lib/date';
 import { composeManualStartedAt } from '../lib/studyLog';
 import { syncThemeToEnvironment } from '../lib/theme';
-import { forestLevelForMinutes, focusMinutesByApplicationDay } from '../store/selectors';
+import { focusMinutesByApplicationDay, forestLevelForMinutes } from '../store/selectors';
 import { useStore } from '../store/store';
-import { Card, CardHead, Field, Modal, Seg } from '../ui/components';
+import { Bar, Card, CardHead, Field, Modal, Seg } from '../ui/components';
 import { CircularClock, FlipClock } from '../ui/FlipClock';
 import { FocusAtmosphere } from '../ui/focusAtmosphere';
 import { MIN_LOGGABLE_SECONDS, useFocusTimer, type AtmosphereChoice } from '../ui/focusTimer';
+import { Icon } from '../ui/icons';
 import { navigate } from '../ui/router';
 import { SOUNDSCAPE_LABELS, soundEngine, type SoundscapeId } from '../ui/soundEngine';
 import { useToast } from '../ui/toast';
 
 const FOCUS_PRESETS = [25, 30, 45, 50, 90];
 const MINDFUL_INTERVALS = [5, 10, 15, 20, 30];
+
+const ATMOSPHERE_OPTIONS: Array<{ value: AtmosphereChoice; label: string }> = [
+  { value: 'woodland', label: 'Woodland' },
+  { value: 'night', label: 'Night Sky' },
+  { value: 'rainfall', label: 'Rain' },
+  { value: 'fireside', label: 'Fireside' },
+  { value: 'ocean', label: 'Ocean' },
+  { value: 'lotr', label: 'Shire' },
+];
 
 export function Timer() {
   const { db, updateSettings, logManualStudy } = useStore();
@@ -33,7 +43,6 @@ export function Timer() {
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
 
-  // Spacebar toggles Start/Pause when not typing in an input
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
@@ -61,12 +70,39 @@ export function Timer() {
   };
 
   const today = todayKey();
-  const todayMinutes = useMemo(() => focusMinutesByApplicationDay(db).get(today) ?? 0, [db, today]);
+  const dayMap = useMemo(() => focusMinutesByApplicationDay(db), [db]);
+  const todayMinutes = dayMap.get(today) ?? 0;
+  const targetMinutes = Math.max(1, db.settings.dailyTargetMinutes || 480);
+  const targetPct = Math.min(100, Math.round((todayMinutes / targetMinutes) * 100));
   const level = useMemo(() => forestLevelForMinutes(todayMinutes), [todayMinutes]);
+
+  const todaySessions = useMemo(
+    () => db.focusSessions.filter((s) => s.completed && s.sessionType === 'focus' && s.startedAt.slice(0, 10) === today).length,
+    [db.focusSessions, today],
+  );
+
+  const weekDays = useMemo(() => {
+    const start = startOfWeek(today);
+    return Array.from({ length: 7 }, (_, i) => {
+      const key = addDays(start, i);
+      return {
+        key,
+        label: WEEKDAY_LABELS[i],
+        minutes: dayMap.get(key) ?? 0,
+        isToday: key === today,
+        isFuture: key > today,
+      };
+    });
+  }, [dayMap, today]);
+
+  const weekMax = Math.max(1, ...weekDays.map((d) => d.minutes));
+  const weekTotal = weekDays.filter((d) => !d.isFuture).reduce((sum, d) => sum + d.minutes, 0);
   const recent = useMemo(() => db.focusSessions.slice().reverse().slice(0, 8), [db.focusSessions]);
-  const pct = timer.mode === 'pomodoro' && timer.targetSeconds > 0
-    ? Math.min(100, Math.round((timer.elapsedSeconds / timer.targetSeconds) * 100))
-    : 0;
+
+  const pct =
+    timer.mode === 'pomodoro' && timer.targetSeconds > 0
+      ? Math.min(100, Math.round((timer.elapsedSeconds / timer.targetSeconds) * 100))
+      : 0;
 
   const setAtmosphere = (atmosphere: AtmosphereChoice) => {
     timer.updateTimerSettings({ atmosphere });
@@ -85,7 +121,10 @@ export function Timer() {
       durationMinutes: Number(manualMins),
       taskName: manualTask || 'Manual study session',
     });
-    if (!res.ok) { push(res.error || 'Could not log study.', 'bad'); return; }
+    if (!res.ok) {
+      push(res.error || 'Could not log study.', 'bad');
+      return;
+    }
     push('Study session logged', 'ok');
     setManualOpen(false);
     setManualTask('');
@@ -96,43 +135,45 @@ export function Timer() {
       ? 'environment-night'
       : timer.settings.atmosphere === 'rainfall'
         ? 'environment-rain'
-        : 'environment-woodland';
+        : timer.settings.atmosphere === 'fireside'
+          ? 'environment-fireside'
+          : timer.settings.atmosphere === 'ocean'
+            ? 'environment-ocean'
+            : 'environment-woodland';
+
+  const phaseWord =
+    timer.mode === 'stopwatch'
+      ? 'STOPWATCH'
+      : timer.phase === 'break'
+        ? 'BREAK'
+        : 'FOCUS';
 
   return (
-    <div className={`focus-workspace ${envClass} ${fullscreen ? 'fullscreen' : ''}`} ref={stageRef}>
-      <FocusAtmosphere kind={timer.settings.atmosphere} />
-
-      {fullscreen ? (
-        <button className="focus-clock-stage" onClick={timer.toggle} title="Click to start / pause · Esc to exit">
-          <div>
-            {timer.settings.timerDisplay === 'flip' ? (
-              <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} />
-            ) : (
-              <CircularClock totalSeconds={timer.displaySeconds} maxSeconds={timer.targetSeconds} phase={timer.phase} />
-            )}
-            <div className="tiny muted" style={{ marginTop: 18, textAlign: 'center' }}>
-              {timer.isRunning ? 'Running — click or Space to pause' : 'Paused — click or Space to resume'} · Esc to exit fullscreen
-            </div>
+    <>
+      <div className="page-head">
+        <div>
+          <span className="eyebrow">Protected, uninterrupted work</span>
+          <h1>Focus Sanctuary</h1>
+          <div className="sub">
+            {level.name} · {fmtDuration(todayMinutes)} today · {db.forest.livingTrees} living trees
           </div>
-        </button>
-      ) : (
-        <>
-          <div className="page-head focus-page-head">
-            <div>
-              <h1>Focus Sanctuary</h1>
-              <div className="sub">
-                {level.icon} {level.name} · {fmtDuration(todayMinutes)} today · {db.forest.livingTrees} living trees
-              </div>
-            </div>
-            <div className="page-actions">
-              <button className="btn" onClick={() => navigate('/forest')}>🌲 Forest Canopy</button>
-              <button className="btn" onClick={() => setManualOpen(true)}>+ Log study manually</button>
-              <button className="btn" onClick={() => void timer.openPiP()}>⧉ Mini Player</button>
-              <button className="btn" onClick={() => void enterFullscreen()}>⛶ Fullscreen</button>
-            </div>
-          </div>
+        </div>
+        <div className="page-actions">
+          <button className="btn sm" onClick={() => setManualOpen(true)}>
+            <Icon name="plus" size={14} /> Log study
+          </button>
+          <button className="btn sm ghost" onClick={() => navigate('/forest')}>
+            Forest canopy →
+          </button>
+        </div>
+      </div>
 
-          <div className="focus-stage">
+      {/* Self-contained focus stage (atmosphere sits strictly inside this room) */}
+      <section className={`focus-workspace ${envClass} ${fullscreen ? 'fullscreen' : ''}`} ref={stageRef}>
+        <FocusAtmosphere kind={timer.settings.atmosphere} />
+
+        {fullscreen ? (
+          <div className="focus-stage-inner">
             <div className="focus-stage-top">
               <Seg
                 options={[
@@ -142,257 +183,363 @@ export function Timer() {
                 value={timer.mode}
                 onChange={(mode) => timer.updateTimerSettings({ mode })}
               />
-              <span className="focus-phase">{timer.phase === 'break' ? 'RESTING BREAK' : 'DEEP FOCUS'}</span>
-              <span className="focus-sound-state">
-                {timer.loadingSoundscape
-                  ? `Loading ${SOUNDSCAPE_LABELS[timer.loadingSoundscape].label}…`
-                  : timer.settings.soundEnabled
-                    ? `${SOUNDSCAPE_LABELS[timer.settings.soundscape].icon} ${SOUNDSCAPE_LABELS[timer.settings.soundscape].label}`
-                    : 'Sound off'}
-              </span>
+              <span className="focus-phase">{phaseWord}</span>
+              <div className="row" style={{ justifySelf: 'end', gap: 6 }}>
+                <span className="focus-sound-state">
+                  <Icon name={timer.settings.soundEnabled ? 'volume' : 'volumeOff'} size={14} />
+                  {timer.settings.soundEnabled ? SOUNDSCAPE_LABELS[timer.settings.soundscape].label : 'Sound off'}
+                </span>
+                <button className="btn sm ghost" onClick={() => void enterFullscreen()} aria-label="Exit fullscreen">
+                  Exit
+                </button>
+              </div>
             </div>
 
-            {timer.settings.timerDisplay === 'flip' ? (
-              <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} />
-            ) : (
-              <div style={{ margin: '34px 0 12px' }}>
+            <button className="focus-clock-stage" onClick={timer.toggle} title="Click or press Space to start/pause">
+              {timer.settings.timerDisplay === 'flip' ? (
+                <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} />
+              ) : (
                 <CircularClock totalSeconds={timer.displaySeconds} maxSeconds={timer.targetSeconds} phase={timer.phase} />
-              </div>
-            )}
+              )}
+            </button>
 
-            <div className="focus-clock-caption">
+            <div className="focus-controls">
+              <button className={`btn primary focus-primary ${timer.isRunning ? 'pause' : ''}`} onClick={timer.toggle}>
+                {timer.isRunning ? 'Pause' : timer.elapsedSeconds > 0 ? 'Resume' : 'Start Focus'}
+              </button>
+              {timer.elapsedSeconds >= MIN_LOGGABLE_SECONDS && timer.phase === 'focus' && (
+                <button className="btn ghost" onClick={timer.completeEarly}>
+                  Finish &amp; log
+                </button>
+              )}
+              <button className="btn ghost" onClick={timer.reset}>
+                Reset
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="focus-stage-inner">
+            <div className="focus-stage-top">
+              <Seg
+                options={[
+                  { value: 'pomodoro', label: 'Pomodoro' },
+                  { value: 'stopwatch', label: 'Stopwatch' },
+                ]}
+                value={timer.mode}
+                onChange={(mode) => timer.updateTimerSettings({ mode })}
+              />
+              <span className="focus-phase">{phaseWord}</span>
+              <div className="row" style={{ justifySelf: 'end', gap: 6 }}>
+                <span className="focus-sound-state">
+                  <Icon name={timer.settings.soundEnabled ? 'volume' : 'volumeOff'} size={14} />
+                  <span>
+                    {timer.loadingSoundscape
+                      ? `Loading ${SOUNDSCAPE_LABELS[timer.loadingSoundscape].label}…`
+                      : timer.settings.soundEnabled
+                        ? SOUNDSCAPE_LABELS[timer.settings.soundscape].label
+                        : 'Sound off'}
+                  </span>
+                </span>
+                <button className="icon-btn" onClick={() => void timer.openPiP()} title="Floating mini player" aria-label="Floating mini player">
+                  <Icon name="pip" size={15} />
+                </button>
+                <button className="icon-btn" onClick={() => void enterFullscreen()} title="Distraction-free fullscreen" aria-label="Fullscreen">
+                  <Icon name="expand" size={15} />
+                </button>
+              </div>
+            </div>
+
+            <div className="focus-clock-holder">
+              {timer.settings.timerDisplay === 'flip' ? (
+                <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} />
+              ) : (
+                <CircularClock totalSeconds={timer.displaySeconds} maxSeconds={timer.targetSeconds} phase={timer.phase} />
+              )}
+            </div>
+
+            <p className="focus-clock-caption">
               {timer.mode === 'pomodoro'
                 ? timer.phase === 'focus'
-                  ? `Plants ${Math.max(1, Math.ceil(timer.settings.focusMinutes / 10))} tree(s) on completion · Press Space to ${timer.isRunning ? 'pause' : 'start'}`
-                  : 'Take a breath — break time'
-                : 'Stopwatch mode — completes whenever you save'}
-            </div>
+                  ? timer.isRunning
+                    ? `Session in progress · Plants ${Math.max(1, Math.ceil(timer.settings.focusMinutes / 10))} tree(s) on completion`
+                    : `Ready when you are · Plants ${Math.max(1, Math.ceil(timer.settings.focusMinutes / 10))} tree(s)`
+                  : 'A deliberate pause before the next block'
+                : 'Stopwatch mode — finish & log whenever you stop'}
+            </p>
 
             {timer.mode === 'pomodoro' && (
-              <div className="focus-progress">
+              <div className="focus-progress" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                 <div style={{ width: `${pct}%` }} />
               </div>
             )}
 
             <div className="focus-current-work">
-              <label>
-                Current Focus Intention <span>(optional — saved with your study log)</span>
-              </label>
               <input
+                aria-label="What are you focusing on? (optional)"
                 value={timer.taskName}
                 onChange={(e) => timer.setTaskName(e.target.value)}
-                placeholder="e.g. MPPSC Polity PYQs 2018–2024 or Geography Monsoon notes…"
+                placeholder="What are you focusing on? (e.g. MPPSC Polity PYQs or Geography notes)"
               />
             </div>
 
             <div className="focus-controls">
-              <button className={`focus-primary-control ${timer.isRunning ? 'pause' : ''}`} onClick={timer.toggle}>
-                {timer.isRunning ? 'Pause' : timer.elapsedSeconds > 0 ? 'Resume' : 'Start Focus'}
+              <button className={`btn primary focus-primary ${timer.isRunning ? 'pause' : ''}`} onClick={timer.toggle}>
+                {timer.isRunning ? 'Pause' : timer.elapsedSeconds > 0 ? 'Resume' : timer.phase === 'focus' ? 'Start Focus' : 'Start Break'}
               </button>
               {timer.elapsedSeconds >= MIN_LOGGABLE_SECONDS && timer.phase === 'focus' && (
-                <button className="btn ok" onClick={timer.completeEarly}>
-                  ✓ Save & Plant Tree
+                <button className="btn ghost" onClick={timer.completeEarly}>
+                  Finish &amp; log
                 </button>
               )}
               {timer.phase === 'break' && (
-                <button className="btn" onClick={timer.skipBreak}>
-                  Skip Break
+                <button className="btn ghost" onClick={timer.skipBreak}>
+                  Skip break
                 </button>
               )}
-              <button className="btn quiet" onClick={timer.reset}>
+              <button className="btn ghost" onClick={timer.reset} disabled={timer.elapsedSeconds === 0 && !timer.isRunning}>
                 Reset
               </button>
             </div>
           </div>
+        )}
+      </section>
 
-          <div className="focus-support-grid">
-            <Card className="card-pad">
-              <h3 style={{ marginBottom: 14 }}>Timer, Atmosphere & Soundscape</h3>
-              <div className="focus-settings-groups">
-                <div className="focus-settings-group">
-                  <h3>Clock Face & Focus Duration</h3>
-                  <div className="row wrap" style={{ gap: 8 }}>
-                    <Seg
-                      options={[
-                        { value: 'flip', label: 'Flip Clock' },
-                        { value: 'circular', label: 'Progress Ring' },
-                      ]}
-                      value={timer.settings.timerDisplay}
-                      onChange={(timerDisplay) => timer.updateTimerSettings({ timerDisplay })}
-                    />
-                    <div className="seg wrap-seg">
-                      {FOCUS_PRESETS.map((m) => (
-                        <button
-                          key={m}
-                          className={timer.settings.focusMinutes === m ? 'active' : ''}
-                          onClick={() => timer.updateTimerSettings({ focusMinutes: m })}
-                        >
-                          {m}m
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="settings-inline">
-                    <Field label="Focus (min)">
-                      <input
-                        type="number"
-                        min={1}
-                        max={180}
-                        className="input input-sm"
-                        value={timer.settings.focusMinutes}
-                        onChange={(e) => timer.updateTimerSettings({ focusMinutes: Math.max(1, Math.min(180, Number(e.target.value) || 25)) })}
-                      />
-                    </Field>
-                    <Field label="Break (min)">
-                      <input
-                        type="number"
-                        min={1}
-                        max={60}
-                        className="input input-sm"
-                        value={timer.settings.breakMinutes}
-                        onChange={(e) => timer.updateTimerSettings({ breakMinutes: Math.max(1, Math.min(60, Number(e.target.value) || 5)) })}
-                      />
-                    </Field>
-                    <Field label="Long Break">
-                      <input
-                        type="number"
-                        min={1}
-                        max={60}
-                        className="input input-sm"
-                        value={timer.settings.longBreakMinutes}
-                        onChange={(e) => timer.updateTimerSettings({ longBreakMinutes: Math.max(1, Math.min(60, Number(e.target.value) || 15)) })}
-                      />
-                    </Field>
-                  </div>
-                </div>
-
-                <div className="focus-settings-group">
-                  <h3>Visual Atmosphere</h3>
-                  <div className="seg wrap-seg">
-                    {([
-                      { value: 'woodland', label: '🌲 Woodland' },
-                      { value: 'rainfall', label: '🌧️ Rain' },
-                      { value: 'night', label: '🌌 Night Sky' },
-                      { value: 'fireside', label: '🔥 Fireside' },
-                      { value: 'ocean', label: '🌊 Ocean' },
-                      { value: 'lotr', label: '🧝 Shire' },
-                    ] as Array<{ value: AtmosphereChoice; label: string }>).map((a) => (
-                      <button key={a.value} className={timer.settings.atmosphere === a.value ? 'active' : ''} onClick={() => setAtmosphere(a.value)}>
-                        {a.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="focus-settings-group">
-                  <h3>Web Audio Soundscape (Crossfade + Ambient SFX)</h3>
-                  <label className="setting-switch">
-                    <input
-                      type="checkbox"
-                      checked={timer.settings.soundEnabled}
-                      onChange={(e) => timer.updateTimerSettings({ soundEnabled: e.target.checked })}
-                    />
-                    Enable ambient soundscape while focusing
-                  </label>
-                  <div className="seg wrap-seg">
-                    {(Object.keys(SOUNDSCAPE_LABELS) as SoundscapeId[]).map((id) => (
-                      <button
-                        key={id}
-                        className={timer.settings.soundscape === id ? 'active' : ''}
-                        onClick={() => timer.updateTimerSettings({ soundscape: id })}
-                      >
-                        {SOUNDSCAPE_LABELS[id].icon} {SOUNDSCAPE_LABELS[id].label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="row" style={{ gap: 10 }}>
-                    <span className="tiny muted">Volume</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      className="focus-volume grow"
-                      value={timer.settings.volume}
-                      onChange={(e) => timer.updateTimerSettings({ volume: Number(e.target.value) })}
-                    />
-                    <span className="tiny mono">{timer.settings.volume}%</span>
-                    <button
-                      className="btn xs"
-                      onClick={() => {
-                        push(`Caching ${SOUNDSCAPE_LABELS[timer.settings.soundscape].label} for offline…`, 'info');
-                        void soundEngine.cacheSoundscapeOffline(timer.settings.soundscape).then((n) => {
-                          push(`Cached ${n} audio track(s) for offline playback`, 'ok');
-                        });
-                      }}
-                    >
-                      Save offline
-                    </button>
-                  </div>
-                </div>
-
-                <div className="focus-settings-group">
-                  <h3>Bells & Breaks</h3>
-                  <div className="row wrap" style={{ gap: 14 }}>
-                    <label className="setting-switch">
-                      <input
-                        type="checkbox"
-                        checked={timer.settings.breaksEnabled}
-                        onChange={(e) => timer.updateTimerSettings({ breaksEnabled: e.target.checked })}
-                      />
-                      Auto breaks
-                    </label>
-                    <label className="setting-switch">
-                      <input
-                        type="checkbox"
-                        checked={timer.settings.mindfulnessEnabled}
-                        onChange={(e) => timer.updateTimerSettings({ mindfulnessEnabled: e.target.checked })}
-                      />
-                      Mindfulness bell every
-                    </label>
-                    <select
-                      className="input input-sm"
-                      style={{ width: 92 }}
-                      value={timer.settings.mindfulnessInterval}
-                      onChange={(e) => timer.updateTimerSettings({ mindfulnessInterval: Number(e.target.value) })}
-                    >
-                      {MINDFUL_INTERVALS.map((m) => (
-                        <option key={m} value={m}>
-                          {m} min
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            <Card>
-              <CardHead title="Recent Focus Sessions" hint={`${db.focusSessions.length} total logged`} right={<button className="btn xs" onClick={() => navigate('/hours')}>All Hours</button>} />
-              <div className="recent-session-list">
-                {recent.length === 0 ? (
-                  <div className="empty" style={{ padding: 24 }}>
-                    <div className="small">No focus blocks logged yet today.</div>
-                  </div>
-                ) : (
-                  recent.map((s) => (
-                    <div key={s.id} className="recent-session-row">
-                      <span className={`session-kind ${s.sessionType === 'break' ? 'break' : ''}`}>
-                        {s.sessionType === 'break' ? '☕' : '⏱'}
-                      </span>
-                      <span>
-                        <b>{s.taskName}</b>
-                        <small>{new Date(s.startedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>
-                      </span>
-                      <span className="mono small">{fmtDuration(s.durationMinutes)}</span>
-                      <span className={`session-status ${s.completed ? 'complete' : ''}`}>{s.completed ? '✓' : 'Partial'}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </Card>
+      {/* Today & Week summary metrics */}
+      <div className="grid cols-2 timer-metrics">
+        <Card className="card-pad">
+          <CardHead title="Today's Focus" hint={`${targetPct}% of daily target`} right={<button className="btn xs ghost" onClick={() => navigate('/forest')}>Canopy</button>} />
+          <div className="focus-today">
+            <div className="focus-total">
+              <b>{fmtDuration(todayMinutes)}</b>
+              <span>of {fmtDuration(targetMinutes)} target</span>
+            </div>
+            <Bar value={targetPct} tone="ok" />
+            <div className="focus-today-stats">
+              <span>
+                <b>{todaySessions}</b>
+                <small>session{todaySessions === 1 ? '' : 's'}</small>
+              </span>
+              <span>
+                <b>{db.forest.livingTrees}</b>
+                <small>living trees</small>
+              </span>
+              <span>
+                <b>{db.forest.streakDays}d</b>
+                <small>streak</small>
+              </span>
+            </div>
           </div>
-        </>
-      )}
+        </Card>
+
+        <Card className="card-pad">
+          <CardHead title="This Week" hint={`${fmtDuration(weekTotal)} logged`} right={<button className="btn xs ghost" onClick={() => navigate('/hours')}>Study hours</button>} />
+          <div className="week-chart">
+            {weekDays.map((d) => {
+              const barPct = d.minutes > 0 ? Math.max(6, Math.round((d.minutes / weekMax) * 100)) : 0;
+              const hours = Math.round((d.minutes / 60) * 10) / 10;
+              return (
+                <div key={d.key} className={`week-day ${d.isToday ? 'is-today' : ''} ${d.minutes === 0 ? 'is-empty' : ''}`} title={`${d.label} (${d.key}): ${fmtDuration(d.minutes)}`}>
+                  <span className="week-value">{hours ? `${hours}h` : '—'}</span>
+                  <span className="week-track">
+                    <span className="week-fill" style={{ height: `${barPct}%` }} />
+                  </span>
+                  <span className="week-label">{d.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+
+      {/* Support Row: Timer & Sound + Recent Sessions */}
+      <div className="grid cols-2 timer-support">
+        <Card className="card-pad">
+          <CardHead title="Timer & Sound" hint="Durations, room atmosphere & audio" />
+          <div className="focus-settings-groups">
+            <div className="timer-setting">
+              <span className="setting-label">Clock face</span>
+              <Seg
+                options={[
+                  { value: 'flip', label: 'Flip Clock' },
+                  { value: 'circular', label: 'Progress Ring' },
+                ]}
+                value={timer.settings.timerDisplay}
+                onChange={(timerDisplay) => timer.updateTimerSettings({ timerDisplay })}
+              />
+            </div>
+
+            {timer.mode === 'pomodoro' && (
+              <>
+                <div className="timer-setting">
+                  <span className="setting-label">Focus length</span>
+                  <div className="seg">
+                    {FOCUS_PRESETS.map((m) => (
+                      <button
+                        key={m}
+                        className={timer.settings.focusMinutes === m ? 'active' : ''}
+                        onClick={() => timer.updateTimerSettings({ focusMinutes: m })}
+                      >
+                        {m}m
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="settings-inline">
+                  <Field label="Focus (min)">
+                    <input
+                      type="number"
+                      min={1}
+                      max={180}
+                      className="input input-sm"
+                      value={timer.settings.focusMinutes}
+                      onChange={(e) => timer.updateTimerSettings({ focusMinutes: Math.max(1, Math.min(180, Number(e.target.value) || 25)) })}
+                    />
+                  </Field>
+                  <Field label="Break (min)">
+                    <input
+                      type="number"
+                      min={1}
+                      max={60}
+                      className="input input-sm"
+                      value={timer.settings.breakMinutes}
+                      onChange={(e) => timer.updateTimerSettings({ breakMinutes: Math.max(1, Math.min(60, Number(e.target.value) || 5)) })}
+                    />
+                  </Field>
+                  <Field label="Long break">
+                    <input
+                      type="number"
+                      min={1}
+                      max={60}
+                      className="input input-sm"
+                      value={timer.settings.longBreakMinutes}
+                      onChange={(e) => timer.updateTimerSettings({ longBreakMinutes: Math.max(1, Math.min(60, Number(e.target.value) || 15)) })}
+                    />
+                  </Field>
+                </div>
+              </>
+            )}
+
+            <div className="timer-sound-group">
+              <div className="timer-sound-row">
+                <Field label="Atmosphere">
+                  <select className="input input-sm" value={timer.settings.atmosphere} onChange={(e) => setAtmosphere(e.target.value as AtmosphereChoice)}>
+                    {ATMOSPHERE_OPTIONS.map((a) => (
+                      <option key={a.value} value={a.value}>
+                        {a.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Ambient soundscape">
+                  <select
+                    className="input input-sm"
+                    value={timer.settings.soundscape}
+                    onChange={(e) => timer.updateTimerSettings({ soundscape: e.target.value as SoundscapeId })}
+                  >
+                    {(Object.keys(SOUNDSCAPE_LABELS) as SoundscapeId[]).map((id) => (
+                      <option key={id} value={id}>
+                        {SOUNDSCAPE_LABELS[id].label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              </div>
+
+              <div className="timer-sound-controls">
+                <label className="setting-switch">
+                  <input
+                    type="checkbox"
+                    checked={timer.settings.soundEnabled}
+                    onChange={(e) => timer.updateTimerSettings({ soundEnabled: e.target.checked })}
+                  />
+                  Play ambient audio while focusing
+                </label>
+                <div className="row" style={{ gap: 10 }}>
+                  <span className="tiny muted">Volume</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    className="focus-volume grow"
+                    value={timer.settings.volume}
+                    onChange={(e) => timer.updateTimerSettings({ volume: Number(e.target.value) })}
+                  />
+                  <span className="tiny mono">{timer.settings.volume}%</span>
+                  <button
+                    className="btn xs"
+                    onClick={() => {
+                      push(`Caching ${SOUNDSCAPE_LABELS[timer.settings.soundscape].label} for offline…`, 'info');
+                      void soundEngine.cacheSoundscapeOffline(timer.settings.soundscape).then((n) => {
+                        push(`Cached ${n} audio track(s) for offline playback`, 'ok');
+                      });
+                    }}
+                  >
+                    Save offline
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="timer-sound-group" style={{ paddingBottom: 0 }}>
+              <div className="row wrap" style={{ gap: 14 }}>
+                <label className="setting-switch">
+                  <input
+                    type="checkbox"
+                    checked={timer.settings.breaksEnabled}
+                    onChange={(e) => timer.updateTimerSettings({ breaksEnabled: e.target.checked })}
+                  />
+                  Auto breaks
+                </label>
+                <label className="setting-switch">
+                  <input
+                    type="checkbox"
+                    checked={timer.settings.mindfulnessEnabled}
+                    onChange={(e) => timer.updateTimerSettings({ mindfulnessEnabled: e.target.checked })}
+                  />
+                  Mindfulness bell every
+                </label>
+                <select
+                  className="input input-sm"
+                  style={{ width: 92 }}
+                  value={timer.settings.mindfulnessInterval}
+                  onChange={(e) => timer.updateTimerSettings({ mindfulnessInterval: Number(e.target.value) })}
+                >
+                  {MINDFUL_INTERVALS.map((m) => (
+                    <option key={m} value={m}>
+                      {m} min
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="card-pad">
+          <CardHead title="Recent Focus Sessions" hint={`${db.focusSessions.length} total logged`} right={<button className="btn xs ghost" onClick={() => navigate('/hours')}>All hours</button>} />
+          <div className="recent-session-list">
+            {recent.length === 0 ? (
+              <div className="empty" style={{ padding: 24 }}>
+                <div className="small">No focus blocks logged yet. Start a block above to record your first session.</div>
+              </div>
+            ) : (
+              recent.map((s) => (
+                <div key={s.id} className="recent-session-row">
+                  <span className={`session-kind ${s.sessionType === 'break' ? 'break' : ''}`}>
+                    <Icon name={s.sessionType === 'break' ? 'forest' : 'timer'} size={14} />
+                  </span>
+                  <span className="session-main">
+                    <b>{s.taskName}</b>
+                    <small>{new Date(s.startedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>
+                  </span>
+                  <span className="mono small">{fmtDuration(s.durationMinutes)}</span>
+                  <span className={`session-status ${s.completed ? 'complete' : ''}`}>{s.completed ? 'Completed' : 'Partial'}</span>
+                </div>
+              ))
+            )}
+          </div>
+        </Card>
+      </div>
 
       <Modal
         open={manualOpen}
@@ -423,6 +570,6 @@ export function Timer() {
           <div className="tiny muted">Preview timestamp: {new Date(composeManualStartedAt(manualDate, manualTime || null)).toLocaleString('en-IN')}</div>
         </form>
       </Modal>
-    </div>
+    </>
   );
 }

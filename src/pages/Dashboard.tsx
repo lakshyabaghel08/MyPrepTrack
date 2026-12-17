@@ -10,6 +10,7 @@ import { dashboardStats, forestLevelForMinutes, paperStats, taskTrend } from '..
 import { useStore } from '../store/store';
 import { ColumnsChart, HBars, LineChart } from '../ui/charts';
 import { Bar, Card, CardHead } from '../ui/components';
+import { Icon } from '../ui/icons';
 import { navigate } from '../ui/router';
 
 export function Dashboard() {
@@ -63,26 +64,27 @@ export function Dashboard() {
     <>
       <div className="page-head dashboard-head">
         <div>
+          <span className="eyebrow">Study Command Centre</span>
           <h1>{greetingFor()}</h1>
           <div className="sub">
             {track === 'combined'
-              ? 'Unified UPSC CSE & MPPSC Command Centre'
+              ? 'Unified UPSC CSE & MPPSC workspace'
               : track === 'mppsc'
-                ? 'MPPSC Prelims & Mains Workspace'
+                ? 'MPPSC Prelims & Mains workspace'
                 : `UPSC CSE ${db.settings.targetExamYear} · ${db.settings.optional} Optional`}
           </div>
         </div>
         {showUpsc && dates && (
           <div className={`exam-timeline ${timelineOpen ? 'open' : ''}`}>
             <button className="exam-timeline-toggle" onClick={() => setTimelineOpen((v) => !v)}>
-              <span className="caret">▶</span>
+              <Icon name="chevronRight" size={14} className="caret" />
               <span>
                 UPSC Prelims {db.settings.targetExamYear}: <b>{prelimsLeft}d</b>
               </span>
             </button>
             <div className="exam-timeline-list">
-              <div><span>Prelims ({dates.prelims})</span><b>{prelimsLeft} days</b></div>
-              <div><span>Mains ({dates.mainsCommencement})</span><b>{mainsLeft} days</b></div>
+              <div className="row" style={{ justifyContent: 'space-between' }}><span>Prelims ({dates.prelims})</span><b>{prelimsLeft} days</b></div>
+              <div className="row" style={{ justifyContent: 'space-between' }}><span>Mains ({dates.mainsCommencement})</span><b>{mainsLeft} days</b></div>
             </div>
           </div>
         )}
@@ -91,34 +93,40 @@ export function Dashboard() {
       {/* Primary Today Row */}
       <div className="dashboard-primary-grid">
         <Card className="today-study-card">
-          <span className="eyebrow">Today's Focus & Forest</span>
-          <div className="today-study-value">{fmtDuration(stats.todayMinutes)}</div>
+          <span className="eyebrow">Today's Focus &amp; Forest</span>
+          <div className="today-study-value mono">{fmtDuration(stats.todayMinutes)}</div>
           <div className="tiny muted">
-            Target: {fmtDuration(db.settings.dailyTargetMinutes)} · {forestLevel.icon} {forestLevel.name}
+            Target: {fmtDuration(db.settings.dailyTargetMinutes)} · {forestLevel.name}
           </div>
           <Bar value={Math.min(100, (stats.todayMinutes / db.settings.dailyTargetMinutes) * 100)} tone="ok" />
           <div className="today-study-meta">
-            <span><small>Streak</small><b>🔥 {stats.streak}d</b></span>
-            <span><small>Trees</small><b>🌲 {db.forest.livingTrees}</b></span>
+            <span><small>Streak</small><b>{stats.streak}d</b></span>
+            <span><small>Living trees</small><b>{db.forest.livingTrees}</b></span>
             <span><small>Tasks done</small><b>{stats.tasks.done}/{stats.tasks.today}</b></span>
           </div>
           <div className="row wrap" style={{ gap: 8, marginTop: 'auto' }}>
-            <button className="btn primary" onClick={() => navigate('/timer')}>⏱ Start Focus</button>
-            <button className="btn" onClick={() => navigate('/forest')}>🌲 Forest</button>
+            <button className="btn primary" onClick={() => navigate('/timer')}>
+              <Icon name="timer" size={15} /> Start Focus
+            </button>
+            <button className="btn" onClick={() => navigate('/forest')}>
+              <Icon name="forest" size={15} /> Forest
+            </button>
           </div>
         </Card>
 
-        <Card className="todays-plan-card">
+        <Card className="todays-plan-card card-pad">
           <CardHead
             title="Today's Plan"
             hint={`${todaysTasks.length} pending`}
-            right={<button className="btn xs" onClick={() => navigate('/tasks')}>Open Planner</button>}
+            right={<button className="btn xs ghost" onClick={() => navigate('/tasks')}>Open planner</button>}
           />
           <div className="dashboard-list">
             {todaysTasks.length === 0 ? (
               <div className="empty" style={{ padding: 24 }}>
                 <div className="small">No pending tasks for today.</div>
-                <button className="btn sm" onClick={() => navigate('/tasks')}>+ Plan today</button>
+                <button className="btn sm" onClick={() => navigate('/tasks')}>
+                  <Icon name="plus" size={14} /> Plan today
+                </button>
               </div>
             ) : (
               todaysTasks.map((t) => (
@@ -140,40 +148,48 @@ export function Dashboard() {
       <div className="dashboard-support-grid">
         {showMppsc && (
           <Card className="card-pad">
-            <div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-              <div>
-                <span className="eyebrow">MPPSC Practice Standing</span>
-                <h2 style={{ fontSize: 19 }}>PYQ Bank & Syllabus</h2>
-              </div>
-              <button className="btn xs primary" onClick={() => navigate('/smart')}>✦ Smart Practice</button>
-            </div>
-            <div className="grid cols-3" style={{ gap: 10, marginBottom: 12 }}>
-              <div><div className="tiny muted">Bank Covered</div><b className="mono">{uniqueAttempted}/{questionIndex.size}</b></div>
-              <div><div className="tiny muted">1st-Attempt Acc</div><b className="mono">{fmtPct(firstAcc)}</b></div>
-              <div><div className="tiny muted">2026 Syllabus</div><b className="mono">{mppscSyl.pct}%</b></div>
+            <CardHead
+              title="MPPSC PYQ &amp; Syllabus"
+              hint="Bank coverage & revision"
+              right={
+                <button className="btn xs primary" onClick={() => navigate('/smart')}>
+                  <Icon name="smart" size={13} /> Smart Practice
+                </button>
+              }
+            />
+            <div className="grid cols-3" style={{ gap: 10, marginBottom: 14 }}>
+              <div className="subject-box"><div className="tiny muted">Bank Covered</div><b className="mono">{uniqueAttempted}/{questionIndex.size}</b></div>
+              <div className="subject-box"><div className="tiny muted">1st-Attempt Acc</div><b className="mono">{fmtPct(firstAcc)}</b></div>
+              <div className="subject-box"><div className="tiny muted">2026 Syllabus</div><b className="mono">{mppscSyl.pct}%</b></div>
             </div>
             <div className="row wrap" style={{ gap: 8 }}>
               {unfinishedTest && (
                 <button className="btn sm warn" onClick={() => navigate(`/runner/${encodeURIComponent(unfinishedTest.id)}`)}>
-                  ▶ Resume: {unfinishedTest.label}
+                  <Icon name="play" size={12} /> Resume: {unfinishedTest.label}
                 </button>
               )}
-              <button className="btn sm" onClick={() => navigate('/test-centre')}>📝 PYQ Papers</button>
-              <button className="btn sm" onClick={() => navigate('/mistakes')}>⚑ Mistakes ({openMistakes})</button>
-              <button className="btn sm" onClick={() => navigate('/q-revision')}>↻ Due Qs ({dueQRev})</button>
+              <button className="btn sm" onClick={() => navigate('/test-centre')}>
+                <Icon name="testCentre" size={14} /> PYQ Papers
+              </button>
+              <button className="btn sm" onClick={() => navigate('/mistakes')}>
+                <Icon name="mistakes" size={14} /> Mistakes ({openMistakes})
+              </button>
+              <button className="btn sm" onClick={() => navigate('/q-revision')}>
+                <Icon name="revision" size={14} /> Due Qs ({dueQRev})
+              </button>
             </div>
           </Card>
         )}
 
         {showUpsc && (
-          <Card className="geo-priority-card">
+          <Card className="geo-priority-card card-pad">
             <div className="geo-card-heading">
               <div>
                 <span className="eyebrow">UPSC CSE Track</span>
-                <h2>{db.settings.optional} & Syllabus</h2>
+                <h2>{db.settings.optional} &amp; Syllabus</h2>
               </div>
               <div className="geo-overall">
-                <b>{stats.syllabus.pct}%</b>
+                <b className="mono">{stats.syllabus.pct}%</b>
                 <span>{stats.syllabus.done}/{stats.syllabus.total} subtopics</span>
               </div>
             </div>
@@ -190,20 +206,26 @@ export function Dashboard() {
               </div>
             </div>
             <div className="row wrap" style={{ gap: 8 }}>
-              <button className="btn sm geo" onClick={() => navigate('/lectures')}>▶ Geo Lectures</button>
-              <button className="btn sm" onClick={() => navigate('/syllabus')}>☰ UPSC Syllabus</button>
-              <button className="btn sm" onClick={() => navigate('/answers')}>✎ Answers ({db.answers.length})</button>
+              <button className="btn sm geo" onClick={() => navigate('/lectures')}>
+                <Icon name="lectures" size={14} /> Geo Lectures
+              </button>
+              <button className="btn sm" onClick={() => navigate('/syllabus')}>
+                <Icon name="syllabus" size={14} /> Syllabus
+              </button>
+              <button className="btn sm" onClick={() => navigate('/answers')}>
+                <Icon name="answers" size={14} /> Answers ({db.answers.length})
+              </button>
             </div>
           </Card>
         )}
 
-        <Card className="quick-actions-card">
+        <Card className="quick-actions-card card-pad">
           <CardHead title="Quick Launch" />
           <div className="quick-action-grid">
-            <button onClick={() => navigate('/timer')}><span>⏱</span>Focus</button>
-            <button onClick={() => navigate('/topic')}><span>🎯</span>Topic Drill</button>
-            <button onClick={() => navigate('/current-affairs')}><span>📰</span>Current Affairs</button>
-            <button onClick={() => navigate('/analytics')}><span>◭</span>Analytics</button>
+            <button onClick={() => navigate('/timer')}><Icon name="timer" size={18} />Focus</button>
+            <button onClick={() => navigate('/topic')}><Icon name="topic" size={18} />Topic Drill</button>
+            <button onClick={() => navigate('/current-affairs')}><Icon name="affairs" size={18} />Current Affairs</button>
+            <button onClick={() => navigate('/analytics')}><Icon name="analytics" size={18} />Analytics</button>
           </div>
         </Card>
       </div>
@@ -211,7 +233,7 @@ export function Dashboard() {
       {/* Charts */}
       <div className="dashboard-section-title">
         <div>
-          <span>INSIGHTS</span>
+          <span className="eyebrow">Insights</span>
           <h2>Weekly Momentum</h2>
         </div>
       </div>
