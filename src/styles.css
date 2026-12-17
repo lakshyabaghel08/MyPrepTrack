@@ -720,19 +720,27 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 .focus-sound-state { display: inline-flex; align-items: center; gap: 6px; color: var(--text-faint); font-size: 12.5px; }
 .focus-clock-holder { display: flex; justify-content: center; width: 100%; margin: 14px 0 4px; }
 
-.flip-clock { display: flex; gap: 8px; align-items: center; justify-content: center; font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; user-select: none; }
-.flip-group { display: flex; gap: 4px; }
-.flip-colon { font-size: clamp(26px, 3.6vw, 38px); color: var(--fc-text); opacity: 0.72; padding-bottom: 0.1em; }
-.flip-digit {
-  position: relative; width: clamp(50px, 7.6vw, 84px); height: clamp(75px, 11.4vw, 126px);
-  border: 1px solid var(--fc-border); border-radius: var(--radius-sm);
-  background: var(--fc-bg-bottom); color: var(--fc-text);
-  font-size: clamp(48px, 7.4vw, 82px); text-align: center; perspective: 1200px; box-shadow: var(--fc-shadow);
+.flip-clock {
+  --fc-digit-w: clamp(50px, 7.6vw, 86px);
+  --fc-digit-h: calc(var(--fc-digit-w) * 1.5);
+  --fc-gap: 8px;
+  --fc-group-gap: 4px;
+  --fc-radius: var(--radius-sm);
+  display: flex; gap: var(--fc-gap); align-items: center; justify-content: center;
+  max-width: 100%; font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; user-select: none;
 }
-.flip-half { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; border-radius: calc(var(--radius-sm) - 1px); backface-visibility: hidden; }
+.flip-group { display: flex; gap: var(--fc-group-gap); }
+.flip-colon { font-size: calc(var(--fc-digit-w) * 0.52); color: var(--fc-text); opacity: 0.72; padding-bottom: 0.1em; line-height: 1; }
+.flip-digit {
+  position: relative; width: var(--fc-digit-w); height: var(--fc-digit-h);
+  border: 1px solid var(--fc-border); border-radius: var(--fc-radius);
+  background: var(--fc-bg-bottom); color: var(--fc-text);
+  font-size: calc(var(--fc-digit-w) * 0.96); text-align: center; perspective: 1400px; box-shadow: var(--fc-shadow);
+}
+.flip-half { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; border-radius: calc(var(--fc-radius) - 1px); backface-visibility: hidden; }
 .flip-half.top { top: 0; transform-origin: bottom; background: var(--fc-bg-top); border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 1px solid var(--fc-split); }
 .flip-half.bottom { bottom: 0; transform-origin: top; background: var(--fc-bg-bottom); border-top-left-radius: 0; border-top-right-radius: 0; }
-.flip-half .val { position: absolute; left: 0; width: 100%; height: clamp(74px, 11.4vw, 124px); line-height: clamp(74px, 11.4vw, 124px); }
+.flip-half .val { position: absolute; left: 0; width: 100%; height: calc(var(--fc-digit-h) - 2px); line-height: calc(var(--fc-digit-h) - 2px); }
 .flip-half.top .val { top: 0; }
 .flip-half.bottom .val { bottom: 0; }
 .flip-flap.top { z-index: 2; animation: flipTop 300ms ease-in forwards; }
@@ -741,6 +749,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 @keyframes flipBottom { 0% { transform: rotateX(90deg); } 100% { transform: rotateX(0deg); } }
 
 .circular-clock { position: relative; width: 204px; height: 204px; display: grid; place-items: center; }
+.circular-clock svg { width: 100%; height: 100%; }
 .circular-clock-text { position: absolute; font-size: 32px; font-weight: 750; }
 .focus-clock-caption { color: var(--text-soft); font-size: 12.5px; text-align: center; }
 .focus-progress { width: min(440px, 76%); height: 3px; border-radius: 999px; background: var(--line); overflow: hidden; }
@@ -756,16 +765,46 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 .focus-primary { min-width: 146px; min-height: 44px; font-weight: 680; }
 .focus-primary.pause { background: var(--surface-3); border-color: var(--line-strong); color: var(--text); }
 
-/* Focus Fullscreen (dvh + safe area) */
-.focus-workspace.fullscreen {
+/* Focus Fullscreen (Witherwood scale + MyMPPSC 6-digit safe bounds + dvh + safe area) */
+html.focus-fs-lock { overflow: hidden; }
+.focus-workspace.fullscreen,
+.focus-workspace:fullscreen {
   position: fixed; inset: 0; z-index: 90; width: 100vw; height: 100vh; height: 100dvh; margin: 0;
   border: 0; border-radius: 0; display: grid; place-items: stretch;
 }
-.focus-workspace.fullscreen .focus-stage-inner {
-  height: 100%; display: grid; grid-template-rows: auto 1fr auto; justify-items: center;
+.focus-workspace.fullscreen .focus-stage-inner,
+.focus-workspace:fullscreen .focus-stage-inner {
+  height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; align-items: center; justify-items: center;
   padding: calc(20px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-right, 0px)) calc(26px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px));
 }
-.focus-clock-stage { width: 100%; display: grid; place-items: center; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 20px; }
+.focus-clock-stage {
+  width: 100%; height: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 16px; border: 0; background: transparent; color: inherit; cursor: pointer; padding: 12px;
+}
+.focus-workspace.fullscreen .focus-clock-holder,
+.focus-workspace:fullscreen .focus-clock-holder { margin: 0; }
+.focus-workspace.fullscreen .flip-clock,
+.focus-workspace:fullscreen .flip-clock {
+  --fc-digit-w: clamp(46px, min(17vw, 31dvh), 184px);
+  --fc-gap: clamp(6px, 1vw, 14px);
+  --fc-group-gap: clamp(4px, 0.7vw, 8px);
+  --fc-radius: clamp(10px, 1.4vw, 18px);
+}
+.focus-workspace.fullscreen .flip-clock.with-hours,
+.focus-workspace:fullscreen .flip-clock.with-hours {
+  --fc-digit-w: clamp(32px, min(10.8vw, 24dvh), 140px);
+}
+.focus-workspace.fullscreen .circular-clock,
+.focus-workspace:fullscreen .circular-clock {
+  width: clamp(220px, min(58vw, 44dvh), 360px);
+  height: clamp(220px, min(58vw, 44dvh), 360px);
+}
+.focus-workspace.fullscreen .circular-clock-text,
+.focus-workspace:fullscreen .circular-clock-text {
+  font-size: clamp(36px, min(9vw, 8dvh), 68px);
+}
+.focus-fs-task { font-size: 16px; font-weight: 600; color: var(--text); max-width: 54ch; text-align: center; }
+.focus-fs-hint { font-size: 12.5px; color: var(--text-faint); }
 
 /* Timer Metrics & Progressive Disclosure */
 .timer-metrics, .timer-support { margin-bottom: var(--gap-grid); }
@@ -888,6 +927,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
   .modal[data-state='open'] { transform: translate3d(0, 0, 0); }
   .sheet-grab { display: flex; }
   .focus-stage-top { grid-template-columns: auto 1fr auto; }
+  .focus-workspace.fullscreen .focus-stage-top .seg,
+  .focus-workspace:fullscreen .focus-stage-top .seg { display: none; }
   .toast-zone { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); right: 12px; left: 12px; max-width: none; }
   .focus-mini-player { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); right: 12px; }
   .mobile-tabbar {

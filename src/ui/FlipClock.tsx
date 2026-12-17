@@ -67,7 +67,7 @@ export function FlipClock({ totalSeconds, label }: { totalSeconds: number; label
   const parts = useMemo(() => splitClockDigits(totalSeconds), [totalSeconds]);
 
   return (
-    <div className="flip-clock" role="timer" aria-live="off" aria-label={label}>
+    <div className={`flip-clock ${parts.hours ? 'with-hours' : ''}`} role="timer" aria-live="off" aria-label={label}>
       {parts.hours && (
         <>
           <div className="flip-group">

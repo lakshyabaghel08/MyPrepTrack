@@ -53,7 +53,17 @@ export function Timer() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.classList.toggle('focus-fs-lock', fullscreen);
+    return () => { document.documentElement.classList.remove('focus-fs-lock'); };
+  }, [fullscreen]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && fullscreen && !document.fullscreenElement) {
+        e.preventDefault();
+        setFullscreen(false);
+        return;
+      }
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
       if (e.code === 'Space') {
@@ -63,18 +73,25 @@ export function Timer() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [timer]);
+  }, [timer, fullscreen]);
 
   const enterFullscreen = async () => {
-    if (!stageRef.current) return;
-    if (document.fullscreenElement) {
-      await document.exitFullscreen().catch(() => {});
+    if (fullscreen) {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen().catch(() => {});
+      }
+      setFullscreen(false);
+      return;
+    }
+    if (!stageRef.current) {
+      setFullscreen(true);
       return;
     }
     try {
       await stageRef.current.requestFullscreen();
+      setFullscreen(true);
     } catch {
-      setFullscreen((v) => !v);
+      setFullscreen(true);
     }
   };
 
@@ -115,6 +132,8 @@ export function Timer() {
 
   const requestReset = () => {
     if (timer.phase === 'focus' && timer.elapsedSeconds >= MIN_LOGGABLE_SECONDS) {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+      setFullscreen(false);
       setConfirmReset(true);
       return;
     }
@@ -203,32 +222,45 @@ export function Timer() {
               <div className="row" style={{ justifySelf: 'end', gap: 6 }}>
                 <span className="focus-sound-state">
                   <Icon name={timer.settings.soundEnabled ? 'volume' : 'volumeOff'} size={14} />
-                  {timer.settings.soundEnabled ? SOUNDSCAPE_LABELS[timer.settings.soundscape].label : 'Sound off'}
+                  <span className="hide-sm">
+                    {timer.settings.soundEnabled ? SOUNDSCAPE_LABELS[timer.settings.soundscape].label : 'Sound off'}
+                  </span>
                 </span>
-                <button className="btn sm ghost" onClick={() => void enterFullscreen()} aria-label="Exit fullscreen">
+                <button className="btn sm" onClick={() => void enterFullscreen()} aria-label="Exit fullscreen">
                   Exit
                 </button>
               </div>
             </div>
 
             <button className="focus-clock-stage" onClick={timer.toggle} title="Click or press Space to start/pause">
-              {timer.settings.timerDisplay === 'flip' ? (
-                <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} />
-              ) : (
-                <CircularClock totalSeconds={timer.displaySeconds} maxSeconds={timer.targetSeconds} phase={timer.phase} />
-              )}
+              <div className="focus-clock-holder">
+                {timer.settings.timerDisplay === 'flip' ? (
+                  <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} />
+                ) : (
+                  <CircularClock totalSeconds={timer.displaySeconds} maxSeconds={timer.targetSeconds} phase={timer.phase} />
+                )}
+              </div>
+              {timer.taskName && <div className="focus-fs-task">{timer.taskName}</div>}
+              <div className="focus-fs-hint">
+                {timer.isRunning ? 'Click clock or press Space to pause' : 'Click clock or press Space to start'} · Esc to exit
+              </div>
             </button>
 
             <div className="focus-controls">
               <button className={`btn primary focus-primary ${timer.isRunning ? 'pause' : ''}`} onClick={timer.toggle}>
-                {timer.isRunning ? 'Pause' : timer.elapsedSeconds > 0 ? 'Resume' : 'Start Focus'}
+                {timer.isRunning ? 'Pause' : timer.elapsedSeconds > 0 ? 'Resume' : timer.phase === 'focus' ? 'Start Focus' : 'Start Break'}
               </button>
               {timer.elapsedSeconds >= MIN_LOGGABLE_SECONDS && timer.phase === 'focus' && (
                 <button className="btn ghost" onClick={timer.completeEarly}>
                   Finish &amp; log
                 </button>
               )}
-              <button className="btn ghost" onClick={requestReset}>
+              {timer.phase === 'break' && (
+                <button className="btn ghost" onClick={timer.skipBreak}>
+                  Skip break
+                </button>
+              )}
+              <button className="btn ghost" onClick={requestReset} disabled={timer.elapsedSeconds === 0 && !timer.isRunning}>
                 Reset
               </button>
             </div>
