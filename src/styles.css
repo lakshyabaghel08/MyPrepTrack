@@ -440,15 +440,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 .bar.geo > div { background: var(--geo); }
 .bar.thin { height: 4px; }
 
-.toast-zone { position: fixed; bottom: 20px; right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 8px; max-width: min(370px, calc(100vw - 28px)); }
 .toast {
+  width: 100%;
   display: flex; align-items: center; gap: 10px;
   background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow);
-  padding: 10px 12px; font-size: 13.5px; font-weight: 560; touch-action: pan-y;
-  transition: transform 220ms var(--ease-out), opacity 180ms var(--ease-out);
+  padding: 10px 12px; font-size: 13.5px; font-weight: 560;
 }
-.toast.is-hidden { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.97); }
-.toast.is-visible { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 .toast-ico { width: 24px; height: 24px; border-radius: var(--radius-xs); display: grid; place-items: center; flex-shrink: 0; background: var(--accent-soft); color: var(--accent); }
 .toast-ico.ok { background: var(--ok-soft); color: var(--ok); }
 .toast-ico.bad { background: var(--bad-soft); color: var(--bad); }
@@ -954,7 +951,6 @@ html.focus-fs-lock { overflow: hidden; }
   .focus-stage-top { grid-template-columns: auto 1fr auto; }
   .focus-workspace.fullscreen .focus-stage-top .seg,
   .focus-workspace:fullscreen .focus-stage-top .seg { display: none; }
-  .toast-zone { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); right: 12px; left: 12px; max-width: none; }
   .focus-mini-player { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); right: 12px; }
   .mobile-tabbar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
@@ -976,6 +972,6 @@ html.focus-fs-lock { overflow: hidden; }
 }
 
 @media print {
-  .sidebar, .topbar, .mobile-tabbar, .hub-tabs, .runner-bar, .runner-palette, .page-actions, .toast-zone { display: none !important; }
+  .sidebar, .topbar, .mobile-tabbar, .hub-tabs, .runner-bar, .runner-palette, .page-actions, [data-sonner-toaster] { display: none !important; }
   body { background: #fff; color: #111; }
 }
