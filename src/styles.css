@@ -345,7 +345,6 @@ button, a, [role='button'], .seg button, .chip, .option-btn, .hub-tab, .nav-item
 .btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); font-weight: 650; }
-.btn.focus-cta { background: var(--ok); border-color: var(--ok); color: #ffffff; font-weight: 650; }
 .btn.ok { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 .btn.warn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
 .btn.bad { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
@@ -494,7 +493,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 .dashboard-primary-grid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.45fr); gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
 .today-study-card {
   min-height: 244px; padding: var(--pad-card); display: flex; flex-direction: column; align-items: flex-start;
-  background: radial-gradient(125% 95% at 0% 0%, color-mix(in srgb, var(--ok) 9%, transparent), transparent 62%), var(--surface);
+  background: radial-gradient(125% 95% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 62%), var(--surface);
 }
 .today-study-value { font-size: clamp(38px, 4.2vw, 50px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; margin: 12px 0 4px; font-variant-numeric: tabular-nums; }
 .today-study-meta { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 16px; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -639,9 +638,9 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
   margin-bottom: var(--gap-grid);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-lg);
-  background: radial-gradient(ellipse 75% 65% at 50% 15%, rgba(5, 150, 105, 0.08), transparent 72%), linear-gradient(180deg, #FFFFFF 0%, #F1F5FD 100%);
-  --focus-accent: var(--ok);
-  --focus-glow: radial-gradient(ellipse 68% 72% at 50% 22%, rgba(5, 150, 105, 0.11), transparent 76%);
+  background: radial-gradient(ellipse 75% 65% at 50% 15%, rgba(37, 99, 235, 0.07), transparent 72%), linear-gradient(180deg, #FFFFFF 0%, #F1F5FD 100%);
+  --focus-accent: var(--accent);
+  --focus-glow: radial-gradient(ellipse 68% 72% at 50% 22%, rgba(37, 99, 235, 0.09), transparent 76%);
   --fc-flip-duration: 300ms;
   --fc-flip-ease: cubic-bezier(0.37, 0, 0.63, 1);
   --focus-mask-opaque: #000000;
@@ -665,7 +664,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
   --surface-3: #233152;
   --line: rgba(148, 163, 184, 0.18);
   --line-strong: rgba(148, 163, 184, 0.30);
-  --focus-accent: #10B981;
+  --focus-accent: #60A5FA;
   --focus-glow: radial-gradient(ellipse 65% 70% at 50% 18%, rgba(59, 130, 246, 0.16), transparent 76%);
   --fc-theme-bg-top: #19243D;
   --fc-theme-bg-bottom: #111A30;
@@ -757,9 +756,6 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 .focus-current-work input:focus { border-color: var(--focus-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-accent) 18%, transparent); }
 .focus-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
 .focus-primary { min-width: 152px; min-height: 44px; font-weight: 680; }
-.focus-workspace .btn.primary.focus-primary:not(.pause) {
-  background: var(--focus-accent); border-color: var(--focus-accent); color: #ffffff;
-}
 .focus-primary.pause { background: var(--surface-3); border-color: var(--line-strong); color: var(--text); }
 
 /* Focus Fullscreen — Receding Chrome + Massive Witherwood Split-Flap Centerpiece */
@@ -882,8 +878,6 @@ html.focus-fs-lock { overflow: hidden; }
   .hub-tab:hover { background: var(--surface-2); color: var(--text); }
   .btn:hover:not(:disabled) { background: var(--surface-2); }
   .btn.primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
-  .btn.focus-cta:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 88%, #000); border-color: color-mix(in srgb, var(--ok) 88%, #000); }
-  .focus-workspace .btn.primary.focus-primary:not(.pause):hover:not(:disabled) { background: color-mix(in srgb, var(--focus-accent) 88%, #000); border-color: color-mix(in srgb, var(--focus-accent) 88%, #000); }
   .btn.ghost:hover:not(:disabled), .btn.quiet:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line); color: var(--text); }
   .icon-btn:hover { background: var(--surface-2); border-color: var(--line); color: var(--text); }
   .toast-close:hover { background: var(--surface-2); color: var(--text); }

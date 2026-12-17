@@ -110,7 +110,7 @@ export function Dashboard() {
           <div className="tiny muted" style={{ marginBottom: 10 }}>
             Target {fmtDuration(db.settings.dailyTargetMinutes)}
           </div>
-          <Bar value={targetPct} tone="ok" />
+          <Bar value={targetPct} />
           <div className="today-study-meta">
             <span>
               <small>Streak</small>
@@ -128,7 +128,7 @@ export function Dashboard() {
             </span>
           </div>
           <div className="row wrap" style={{ gap: 8, marginTop: 'auto', width: '100%' }}>
-            <button className="btn focus-cta" onClick={() => navigate('/timer')}>
+            <button className="btn primary" onClick={() => navigate('/timer')}>
               <Icon name="timer" size={15} /> Start Focus
             </button>
             {unfinishedTest && (
