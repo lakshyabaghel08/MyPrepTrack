@@ -35,6 +35,7 @@ export function Dashboard() {
   const dates = examDatesFor(db.settings.targetExamYear);
   const prelimsLeft = dates ? daysUntilExam(dates.prelims, today) : null;
   const mainsLeft = dates ? daysUntilExam(dates.mainsCommencement, today) : null;
+  const targetPct = Math.min(100, Math.round((stats.todayMinutes / Math.max(1, db.settings.dailyTargetMinutes)) * 100));
 
   const todaysTasks = useMemo(
     () =>
@@ -61,7 +62,7 @@ export function Dashboard() {
   const activeLecProg = activeLec ? lectureProgress(activeLec) : null;
 
   return (
-    <>
+    <div className="dashboard-page">
       <div className="page-head dashboard-head">
         <div>
           <h1>{greetingFor()}</h1>
@@ -82,8 +83,14 @@ export function Dashboard() {
               </span>
             </button>
             <div className="exam-timeline-list">
-              <div className="row" style={{ justifyContent: 'space-between' }}><span>Prelims ({dates.prelims})</span><b className="mono">{prelimsLeft}d</b></div>
-              <div className="row" style={{ justifyContent: 'space-between' }}><span>Mains ({dates.mainsCommencement})</span><b className="mono">{mainsLeft}d</b></div>
+              <div className="row" style={{ justifyContent: 'space-between' }}>
+                <span>Prelims ({dates.prelims})</span>
+                <b className="mono">{prelimsLeft}d</b>
+              </div>
+              <div className="row" style={{ justifyContent: 'space-between' }}>
+                <span>Mains ({dates.mainsCommencement})</span>
+                <b className="mono">{mainsLeft}d</b>
+              </div>
             </div>
           </div>
         )}
@@ -93,21 +100,35 @@ export function Dashboard() {
       <div className="dashboard-primary-grid">
         <Card className="today-study-card">
           <div className="row" style={{ width: '100%', justifyContent: 'space-between' }}>
-            <h2 style={{ fontSize: 16 }}>Today's Focus</h2>
-            <span className="chip">{forestLevel.name}</span>
+            <h2 style={{ fontSize: 15.5, fontWeight: 700 }}>Today&apos;s Focus</h2>
+            <div className="row" style={{ gap: 6 }}>
+              <span className="chip ok mono">{targetPct}%</span>
+              <span className="chip">{forestLevel.name}</span>
+            </div>
           </div>
           <div className="today-study-value mono">{fmtDuration(stats.todayMinutes)}</div>
           <div className="tiny muted" style={{ marginBottom: 10 }}>
             Target {fmtDuration(db.settings.dailyTargetMinutes)}
           </div>
-          <Bar value={Math.min(100, (stats.todayMinutes / db.settings.dailyTargetMinutes) * 100)} tone="ok" />
+          <Bar value={targetPct} tone="ok" />
           <div className="today-study-meta">
-            <span><small>Streak</small><b>{stats.streak}d</b></span>
-            <span><small>Living trees</small><b>{db.forest.livingTrees}</b></span>
-            <span><small>Tasks done</small><b>{stats.tasks.done}/{stats.tasks.today}</b></span>
+            <span>
+              <small>Streak</small>
+              <b>{stats.streak}d</b>
+            </span>
+            <span>
+              <small>Living trees</small>
+              <b>{db.forest.livingTrees}</b>
+            </span>
+            <span>
+              <small>Tasks done</small>
+              <b>
+                {stats.tasks.done}/{stats.tasks.today}
+              </b>
+            </span>
           </div>
-          <div className="row wrap" style={{ gap: 8, marginTop: 'auto' }}>
-            <button className="btn primary" onClick={() => navigate('/timer')}>
+          <div className="row wrap" style={{ gap: 8, marginTop: 'auto', width: '100%' }}>
+            <button className="btn focus-cta" onClick={() => navigate('/timer')}>
               <Icon name="timer" size={15} /> Start Focus
             </button>
             {unfinishedTest && (
@@ -125,11 +146,15 @@ export function Dashboard() {
           <CardHead
             title="Today's Priority Plan"
             hint={`${todaysTasks.length} pending`}
-            right={<button className="btn xs ghost" onClick={() => navigate('/tasks')}>Open planner</button>}
+            right={
+              <button className="btn xs ghost" onClick={() => navigate('/tasks')}>
+                Open planner →
+              </button>
+            }
           />
           <div className="dashboard-list">
             {todaysTasks.length === 0 ? (
-              <div className="empty" style={{ padding: 24 }}>
+              <div className="empty" style={{ padding: 28 }}>
                 <div className="small">No pending tasks for today.</div>
                 <button className="btn sm" onClick={() => navigate('/tasks')}>
                   <Icon name="plus" size={14} /> Plan today
@@ -159,20 +184,32 @@ export function Dashboard() {
       {/* Standing & Track Cards */}
       <div className={`dashboard-support-grid ${showMppsc && showUpsc ? '' : 'single'}`}>
         {showMppsc && (
-          <Card className="card-pad">
+          <Card className="card-pad dash-track-card">
             <CardHead
               title="MPPSC Practice &amp; Syllabus"
-              hint="PYQ bank coverage & revision"
+              hint="PYQ bank coverage &amp; revision"
               right={
                 <button className="btn xs primary" onClick={() => navigate('/smart')}>
                   <Icon name="smart" size={13} /> Smart Practice
                 </button>
               }
             />
-            <div className="grid cols-3" style={{ gap: 10, marginBottom: 14 }}>
-              <div className="subject-box"><div className="tiny muted">Bank Covered</div><b className="mono">{uniqueAttempted}/{questionIndex.size}</b></div>
-              <div className="subject-box"><div className="tiny muted">1st-Attempt Acc</div><b className="mono">{fmtPct(firstAcc)}</b></div>
-              <div className="subject-box"><div className="tiny muted">2026 Syllabus</div><b className="mono">{mppscSyl.pct}%</b></div>
+            <div className="dash-kpi-grid cols-3">
+              <div className="dash-kpi">
+                <span className="dash-kpi-label">Bank Covered</span>
+                <b className="dash-kpi-val mono">
+                  {uniqueAttempted}
+                  <small>/{questionIndex.size}</small>
+                </b>
+              </div>
+              <div className="dash-kpi">
+                <span className="dash-kpi-label">1st-Attempt Acc</span>
+                <b className="dash-kpi-val mono">{fmtPct(firstAcc)}</b>
+              </div>
+              <div className="dash-kpi">
+                <span className="dash-kpi-label">2026 Syllabus</span>
+                <b className="dash-kpi-val mono">{mppscSyl.pct}%</b>
+              </div>
             </div>
             <div className="row wrap" style={{ gap: 8 }}>
               <button className="btn sm" onClick={() => navigate('/test-centre')}>
@@ -189,22 +226,24 @@ export function Dashboard() {
         )}
 
         {showUpsc && (
-          <Card className="card-pad">
+          <Card className="card-pad dash-track-card">
             <CardHead
               title={`${db.settings.optional} & UPSC Syllabus`}
-              hint={`${stats.syllabus.done}/${stats.syllabus.total} subtopics (${stats.syllabus.pct}%)`}
+              hint={`${stats.syllabus.done}/${stats.syllabus.total} subtopics`}
               right={<span className="chip geo mono">{stats.syllabus.pct}%</span>}
             />
-            <div className="geo-card-content" style={{ marginTop: 0 }}>
-              <div>
-                <span className="tiny muted">Active Lecture Series</span>
-                <strong>{activeLec ? activeLec.subject : 'No series yet'}</strong>
-                <p>{activeLecProg ? `${activeLecProg.count}/${activeLecProg.total} lectures (${activeLecProg.pct}%)` : 'Add in Geo Lectures'}</p>
+            <div className="dash-kpi-grid cols-2">
+              <div className="dash-kpi">
+                <span className="dash-kpi-label">Active Lecture Series</span>
+                <strong className="dash-kpi-title">{activeLec ? activeLec.subject : 'No series yet'}</strong>
+                <span className="tiny muted">
+                  {activeLecProg ? `${activeLecProg.count}/${activeLecProg.total} lectures (${activeLecProg.pct}%)` : 'Add in Geo Lectures'}
+                </span>
               </div>
-              <div>
-                <span className="tiny muted">R1–R5 Queue</span>
-                <strong>{stats.revision.dueToday + stats.revision.overdue} due</strong>
-                <p>{stats.revision.overdue} overdue</p>
+              <div className="dash-kpi">
+                <span className="dash-kpi-label">R1–R5 Queue</span>
+                <b className="dash-kpi-val mono">{stats.revision.dueToday + stats.revision.overdue} due</b>
+                <span className="tiny muted">{stats.revision.overdue} overdue</span>
               </div>
             </div>
             <div className="row wrap" style={{ gap: 8 }}>
@@ -225,7 +264,9 @@ export function Dashboard() {
       {/* Charts */}
       <div className="dashboard-section-title">
         <h2>Weekly Momentum</h2>
-        <button className="btn xs ghost" onClick={() => navigate('/analytics')}>Full analytics →</button>
+        <button className="btn xs ghost" onClick={() => navigate('/analytics')}>
+          Full analytics →
+        </button>
       </div>
       <div className="dashboard-analytics-grid">
         <Card className="study-hours-chart card-pad">
@@ -236,21 +277,21 @@ export function Dashboard() {
                 label: d.day.slice(5),
                 values: [{ name: 'Hours', value: Math.round((d.minutes / 60) * 10) / 10 }],
               }))}
-              height={155}
+              height={165}
             />
           </div>
         </Card>
 
         {showUpsc ? (
           <Card className="card-pad">
-            <CardHead title="UPSC Paper Progress" />
+            <CardHead title="UPSC Paper Progress" hint={`${papers.length} papers tracked`} />
             <div style={{ paddingTop: 12 }}>
               <HBars rows={papers.slice(0, 6).map((p) => ({ label: p.paper.title, pct: p.pct }))} />
             </div>
           </Card>
         ) : (
           <Card className="card-pad">
-            <CardHead title="14-Day Task Completion" />
+            <CardHead title="14-Day Task Completion" hint="Created vs completed" />
             <div style={{ paddingTop: 12 }}>
               <LineChart
                 series={[
@@ -258,12 +299,12 @@ export function Dashboard() {
                   { name: 'Done', color: 'var(--ok)', points: trend.map((x) => x.completed) },
                 ]}
                 xLabels={trend.map((x) => x.day.slice(5))}
-                height={155}
+                height={165}
               />
             </div>
           </Card>
         )}
       </div>
-    </>
+    </div>
   );
 }

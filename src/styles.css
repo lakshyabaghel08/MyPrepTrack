@@ -345,6 +345,7 @@ button, a, [role='button'], .seg button, .chip, .option-btn, .hub-tab, .nav-item
 .btn:active:not(:disabled) { transform: scale(0.98); }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); font-weight: 650; }
+.btn.focus-cta { background: var(--ok); border-color: var(--ok); color: #ffffff; font-weight: 650; }
 .btn.ok { background: var(--ok-soft); color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 .btn.warn { background: var(--warn-soft); color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
 .btn.bad { background: var(--bad-soft); color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
@@ -492,13 +493,14 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 /* Dashboard, Syllabus, Tasks, Calendar, Lectures */
 .dashboard-primary-grid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.45fr); gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
 .today-study-card {
-  min-height: 230px; padding: var(--pad-card); display: flex; flex-direction: column; align-items: flex-start;
-  background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%), var(--surface);
+  min-height: 244px; padding: var(--pad-card); display: flex; flex-direction: column; align-items: flex-start;
+  background: radial-gradient(125% 95% at 0% 0%, color-mix(in srgb, var(--ok) 9%, transparent), transparent 62%), var(--surface);
 }
-.today-study-value { font-size: clamp(36px, 4vw, 48px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
-.today-study-meta { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; padding-top: 12px; border-top: 1px solid var(--line); }
-.today-study-meta span { display: flex; flex-direction: column; font-size: 12px; color: var(--text-faint); }
-.today-study-meta b { font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+.today-study-value { font-size: clamp(38px, 4.2vw, 50px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; margin: 12px 0 4px; font-variant-numeric: tabular-nums; }
+.today-study-meta { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.today-study-meta span { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-faint); padding-right: 8px; border-right: 1px solid var(--line); }
+.today-study-meta span:last-child { border-right: 0; padding-right: 0; }
+.today-study-meta b { font-size: 17px; font-weight: 750; color: var(--text); font-variant-numeric: tabular-nums; }
 .todays-plan-card { min-height: 230px; }
 .dashboard-list { display: flex; flex-direction: column; }
 .dashboard-task-row {
@@ -517,6 +519,18 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 
 .dashboard-support-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-grid); margin-bottom: 24px; }
 .dashboard-support-grid.single { grid-template-columns: 1fr; }
+.dash-track-card { display: flex; flex-direction: column; justify-content: space-between; }
+.dash-kpi-grid { display: grid; gap: 10px; margin-bottom: 16px; }
+.dash-kpi-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dash-kpi-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dash-kpi {
+  display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2);
+}
+.dash-kpi-label { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-faint); }
+.dash-kpi-val { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); line-height: 1.2; }
+.dash-kpi-val small { font-size: 13px; font-weight: 600; color: var(--text-faint); }
+.dash-kpi-title { font-size: 14px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .geo-card-content { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 10px; margin: 14px 0; }
 .geo-card-content > div { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--surface-2); }
 .geo-card-content strong { display: block; font-size: 13.5px; margin-top: 3px; }
@@ -868,6 +882,7 @@ html.focus-fs-lock { overflow: hidden; }
   .hub-tab:hover { background: var(--surface-2); color: var(--text); }
   .btn:hover:not(:disabled) { background: var(--surface-2); }
   .btn.primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+  .btn.focus-cta:hover:not(:disabled) { background: color-mix(in srgb, var(--ok) 88%, #000); border-color: color-mix(in srgb, var(--ok) 88%, #000); }
   .focus-workspace .btn.primary.focus-primary:not(.pause):hover:not(:disabled) { background: color-mix(in srgb, var(--focus-accent) 88%, #000); border-color: color-mix(in srgb, var(--focus-accent) 88%, #000); }
   .btn.ghost:hover:not(:disabled), .btn.quiet:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line); color: var(--text); }
   .icon-btn:hover { background: var(--surface-2); border-color: var(--line); color: var(--text); }
@@ -899,7 +914,7 @@ html.focus-fs-lock { overflow: hidden; }
   .hide-sm { display: none !important; }
   .show-sm { display: inline-flex; }
   .page { padding: 14px 14px calc(86px + env(safe-area-inset-bottom, 0px)); }
-  .grid.cols-2, .grid.cols-3, .grid.cols-4, .grid.cols-5, .form-grid, .settings-inline { grid-template-columns: 1fr; }
+  .grid.cols-2, .grid.cols-3, .grid.cols-4, .grid.cols-5, .form-grid, .settings-inline, .dash-kpi-grid.cols-3, .dash-kpi-grid.cols-2 { grid-template-columns: 1fr; }
   input, select, textarea, .input, .input-sm, .notes-area, .palette-input, .focus-current-work input { font-size: 16px; }
   .overlay { align-items: end; padding: 0; }
   .modal {
