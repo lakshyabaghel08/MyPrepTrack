@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 export interface FlipClockParts {
   hours: string | null;
@@ -18,7 +18,10 @@ export function splitClockDigits(totalSeconds: number): FlipClockParts {
   };
 }
 
-function FlipDigit({ value }: { value: string }) {
+/** Total split-flap duration: 300ms falling top flap + 300ms rising bottom flap. */
+const FLAP_MS = 600;
+
+function FlipDigit({ value, animate }: { value: string; animate: boolean }) {
   const [current, setCurrent] = useState(value);
   const [flip, setFlip] = useState<{ from: string; to: string; seq: number } | null>(null);
   const timerRef = useRef<number>();
@@ -27,14 +30,21 @@ function FlipDigit({ value }: { value: string }) {
   useEffect(() => {
     if (value === current) return;
     if (timerRef.current) window.clearTimeout(timerRef.current);
+
+    if (!animate) {
+      setCurrent(value);
+      setFlip(null);
+      return;
+    }
+
     const from = current;
     setCurrent(value);
     setFlip({ from, to: value, seq: ++seqRef.current });
-    timerRef.current = window.setTimeout(() => setFlip(null), 620);
+    timerRef.current = window.setTimeout(() => setFlip(null), FLAP_MS + 20);
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
-  }, [value, current]);
+  }, [value, current, animate]);
 
   const topStatic = current;
   const bottomStatic = flip ? flip.from : current;
@@ -61,18 +71,37 @@ function FlipDigit({ value }: { value: string }) {
   );
 }
 
-import React from 'react';
-
-export function FlipClock({ totalSeconds, label }: { totalSeconds: number; label: string }) {
+export function FlipClock({
+  totalSeconds,
+  label,
+  animate = true,
+}: {
+  totalSeconds: number;
+  label: string;
+  animate?: boolean;
+}) {
   const parts = useMemo(() => splitClockDigits(totalSeconds), [totalSeconds]);
+  const prevHasHoursRef = useRef(Boolean(parts.hours));
+  const structuralChange = prevHasHoursRef.current !== Boolean(parts.hours);
+
+  useEffect(() => {
+    prevHasHoursRef.current = Boolean(parts.hours);
+  }, [parts.hours]);
+
+  const allowAnimate = animate && !structuralChange;
 
   return (
-    <div className={`flip-clock ${parts.hours ? 'with-hours' : ''}`} role="timer" aria-live="off" aria-label={label}>
+    <div
+      className={`flip-clock ${parts.hours ? 'with-hours' : ''} ${animate ? 'is-running' : ''}`}
+      role="timer"
+      aria-live="off"
+      aria-label={label}
+    >
       {parts.hours && (
         <>
           <div className="flip-group">
             {parts.hours.split('').map((d, i) => (
-              <FlipDigit key={`h${i}`} value={d} />
+              <FlipDigit key={`h${i}`} value={d} animate={allowAnimate} />
             ))}
           </div>
           <div className="flip-colon" aria-hidden="true">
@@ -82,7 +111,7 @@ export function FlipClock({ totalSeconds, label }: { totalSeconds: number; label
       )}
       <div className="flip-group">
         {parts.minutes.split('').map((d, i) => (
-          <FlipDigit key={`m${i}`} value={d} />
+          <FlipDigit key={`m${i}`} value={d} animate={allowAnimate} />
         ))}
       </div>
       <div className="flip-colon" aria-hidden="true">
@@ -90,48 +119,9 @@ export function FlipClock({ totalSeconds, label }: { totalSeconds: number; label
       </div>
       <div className="flip-group">
         {parts.seconds.split('').map((d, i) => (
-          <FlipDigit key={`s${i}`} value={d} />
+          <FlipDigit key={`s${i}`} value={d} animate={allowAnimate} />
         ))}
       </div>
-    </div>
-  );
-}
-
-export function CircularClock({
-  totalSeconds,
-  maxSeconds,
-  phase,
-}: {
-  totalSeconds: number;
-  maxSeconds: number;
-  phase: 'focus' | 'break';
-}) {
-  const parts = splitClockDigits(totalSeconds);
-  const text = parts.hours ? `${parts.hours}:${parts.minutes}:${parts.seconds}` : `${parts.minutes}:${parts.seconds}`;
-  const r = 84;
-  const c = 2 * Math.PI * r;
-  const ratio = maxSeconds > 0 ? Math.max(0, Math.min(1, totalSeconds / maxSeconds)) : 1;
-  const offset = c * (1 - ratio);
-
-  return (
-    <div className="circular-clock" role="timer" aria-live="off">
-      <svg width="210" height="210" viewBox="0 0 210 210">
-        <circle cx="105" cy="105" r={r} fill="none" stroke="var(--surface-3)" strokeWidth="10" />
-        <circle
-          cx="105"
-          cy="105"
-          r={r}
-          fill="none"
-          stroke={phase === 'break' ? 'var(--ok)' : 'var(--focus-accent, var(--accent))'}
-          strokeWidth="10"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={offset}
-          transform="rotate(-90 105 105)"
-          style={{ transition: 'stroke-dashoffset 0.35s linear' }}
-        />
-      </svg>
-      <div className="circular-clock-text mono">{text}</div>
     </div>
   );
 }

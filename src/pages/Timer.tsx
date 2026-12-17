@@ -4,7 +4,7 @@ import { composeManualStartedAt } from '../lib/studyLog';
 import { focusMinutesByApplicationDay, forestLevelForMinutes } from '../store/selectors';
 import { useStore } from '../store/store';
 import { Bar, Card, CardHead, Confirm, Field, Modal, Seg } from '../ui/components';
-import { CircularClock, FlipClock } from '../ui/FlipClock';
+import { FlipClock } from '../ui/FlipClock';
 import { FocusAtmosphere } from '../ui/focusAtmosphere';
 import { MIN_LOGGABLE_SECONDS, useFocusTimer, type AtmosphereChoice } from '../ui/focusTimer';
 import { Icon } from '../ui/icons';
@@ -219,24 +219,16 @@ export function Timer() {
 
         {fullscreen ? (
           <div className="focus-stage-inner">
-            <div className="focus-stage-top">
-              <Seg
-                options={[
-                  { value: 'pomodoro', label: 'Pomodoro' },
-                  { value: 'stopwatch', label: 'Stopwatch' },
-                ]}
-                value={timer.mode}
-                onChange={(mode) => timer.updateTimerSettings({ mode })}
-              />
+            <div className="focus-stage-top focus-fs-top">
               <span className="focus-phase">{phaseWord}</span>
-              <div className="row" style={{ justifySelf: 'end', gap: 6 }}>
+              <div className="row" style={{ gap: 10 }}>
                 <span className="focus-sound-state">
                   <Icon name={timer.settings.soundEnabled ? 'volume' : 'volumeOff'} size={14} />
                   <span className="hide-sm">
                     {timer.settings.soundEnabled ? SOUNDSCAPE_LABELS[timer.settings.soundscape].label : 'Sound off'}
                   </span>
                 </span>
-                <button className="btn sm" onClick={() => void enterFullscreen()} aria-label="Exit fullscreen">
+                <button className="btn sm ghost" onClick={() => void enterFullscreen()} aria-label="Exit fullscreen">
                   Exit
                 </button>
               </div>
@@ -244,11 +236,7 @@ export function Timer() {
 
             <button className="focus-clock-stage" onClick={timer.toggle} title="Click or press Space to start/pause">
               <div className="focus-clock-holder">
-                {timer.settings.timerDisplay === 'flip' ? (
-                  <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} />
-                ) : (
-                  <CircularClock totalSeconds={timer.displaySeconds} maxSeconds={timer.targetSeconds} phase={timer.phase} />
-                )}
+                <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} animate={timer.isRunning} />
               </div>
               {timer.taskName && <div className="focus-fs-task">{timer.taskName}</div>}
               <div className="focus-fs-hint">
@@ -256,7 +244,7 @@ export function Timer() {
               </div>
             </button>
 
-            <div className="focus-controls">
+            <div className="focus-controls focus-fs-controls">
               <button className={`btn primary focus-primary ${timer.isRunning ? 'pause' : ''}`} onClick={timer.toggle}>
                 {timer.isRunning ? 'Pause' : timer.elapsedSeconds > 0 ? 'Resume' : timer.phase === 'focus' ? 'Start Focus' : 'Start Break'}
               </button>
@@ -308,11 +296,7 @@ export function Timer() {
             </div>
 
             <div className="focus-clock-holder">
-              {timer.settings.timerDisplay === 'flip' ? (
-                <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} />
-              ) : (
-                <CircularClock totalSeconds={timer.displaySeconds} maxSeconds={timer.targetSeconds} phase={timer.phase} />
-              )}
+              <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} animate={timer.isRunning} />
             </div>
 
             <p className="focus-clock-caption">
@@ -413,20 +397,8 @@ export function Timer() {
       {/* Support Row: Timer & Sound + Recent Sessions */}
       <div className="grid cols-2 timer-support">
         <Card className="card-pad">
-          <CardHead title="Timer & Sound" hint="Clock face, atmosphere & audio" />
+          <CardHead title="Timer &amp; Sound" hint="Duration, atmosphere &amp; audio" />
           <div className="focus-settings-groups">
-            <div className="timer-setting">
-              <span className="setting-label">Clock face</span>
-              <Seg
-                options={[
-                  { value: 'flip', label: 'Flip Clock' },
-                  { value: 'circular', label: 'Progress Ring' },
-                ]}
-                value={timer.settings.timerDisplay}
-                onChange={(timerDisplay) => timer.updateTimerSettings({ timerDisplay })}
-              />
-            </div>
-
             {timer.mode === 'pomodoro' && (
               <div className="timer-setting">
                 <span className="setting-label">Focus length</span>
