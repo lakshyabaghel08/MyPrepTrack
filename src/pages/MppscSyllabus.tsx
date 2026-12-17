@@ -98,7 +98,6 @@ export function MppscSyllabus() {
           <div className="grow" style={{ minWidth: 0, cursor: hasChildren ? 'pointer' : 'default' }} onClick={() => hasChildren && toggle(node.id)}>
             <div className={`t-title ${deva ? 'deva' : ''}`} lang={deva ? 'hi' : 'en'}>
               {lbl.text}
-              {lbl.source === 'rendering' && <span className="chip" style={{ marginLeft: 6 }}>EN rendering</span>}
             </div>
             {showOfficialHindi && officialHi && lang === 'en' && (
               <div className="tiny muted deva" lang="hi">{officialHi}</div>

@@ -611,11 +611,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       sessionType: 'focus',
       completed: true,
     };
-    setDb((d) => ({ ...d, focusSessions: [...d.focusSessions, session] }));
+    const trees = Math.max(1, Math.ceil(minutes / 10));
+    const today = todayKey();
+    const sessionDay = applicationDayKey(new Date(session.startedAt));
+    let updatedForest: ForestStats | null = null;
+    setDb((d) => {
+      const f = d.forest;
+      let todayMin = f.lastFocusDate === today ? f.todayFocusMinutes : 0;
+      let streak = f.streakDays;
+      let lastDate = f.lastFocusDate;
+      if (sessionDay === today) {
+        if (f.lastFocusDate !== today) {
+          streak = f.lastFocusDate === addDays(today, -1) ? f.streakDays + 1 : 1;
+        }
+        todayMin = Math.round((todayMin + minutes) * 10) / 10;
+        lastDate = today;
+      }
+      updatedForest = {
+        livingTrees: f.livingTrees + trees,
+        totalFocusMinutes: Math.round((f.totalFocusMinutes + minutes) * 10) / 10,
+        todayFocusMinutes: todayMin,
+        bestDayMinutes: Math.max(f.bestDayMinutes, todayMin),
+        streakDays: streak,
+        lastFocusDate: lastDate,
+        updatedAt: new Date().toISOString(),
+      };
+      return { ...d, focusSessions: [...d.focusSessions, session], forest: updatedForest };
+    });
     void push(`fs:${session.id}`, async (r) => {
       const ids = await r.insertFocusSessionsAndGetIds([session]);
       if (ids[0]) applyIdMap('focusSessions', { [session.id]: ids[0] });
     });
+    if (updatedForest) {
+      const payload = updatedForest;
+      void push('forest_stats', async (r) => r.upsertForest(payload));
+    }
     return { ok: true };
   }, [push, applyIdMap]);
 

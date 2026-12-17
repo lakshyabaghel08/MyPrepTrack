@@ -175,7 +175,8 @@ export function Timer() {
       push(res.error || 'Could not log study.', 'bad');
       return;
     }
-    push('Study session logged', 'ok');
+    const trees = Math.max(1, Math.ceil(Number(manualMins) / 10));
+    push(`Study session logged · +${trees} tree${trees === 1 ? '' : 's'}`, 'ok');
     setManualOpen(false);
     setManualTask('');
   };
@@ -231,19 +232,16 @@ export function Timer() {
               </div>
             </div>
 
-            <button className="focus-clock-stage" onClick={timer.toggle} title="Click or press Space to start/pause">
+            <button className="focus-clock-stage" onClick={timer.toggle} title="Toggle timer">
               <div className="focus-clock-holder">
                 <FlipClock totalSeconds={timer.displaySeconds} label={fmtClock(timer.displaySeconds)} animate={timer.isRunning} />
               </div>
               {timer.taskName && <div className="focus-fs-task">{timer.taskName}</div>}
-              <div className="focus-fs-hint">
-                {timer.isRunning ? 'Click clock or press Space to pause' : 'Click clock or press Space to start'} · Esc to exit
-              </div>
             </button>
 
             <div className="focus-controls focus-fs-controls">
               <button className={`btn primary focus-primary ${timer.isRunning ? 'pause' : ''}`} onClick={timer.toggle}>
-                {timer.isRunning ? 'Pause' : timer.elapsedSeconds > 0 ? 'Resume' : timer.phase === 'focus' ? 'Start Focus' : 'Start Break'}
+                {timer.isRunning ? 'Pause' : timer.phase === 'focus' ? 'Start Focus' : 'Start Break'}
               </button>
               {timer.elapsedSeconds >= MIN_LOGGABLE_SECONDS && timer.phase === 'focus' && (
                 <button className="btn ghost" onClick={timer.completeEarly}>
@@ -255,9 +253,6 @@ export function Timer() {
                   Skip break
                 </button>
               )}
-              <button className="btn ghost" onClick={requestReset} disabled={timer.elapsedSeconds === 0 && !timer.isRunning}>
-                Reset
-              </button>
             </div>
           </div>
         ) : (
@@ -318,7 +313,7 @@ export function Timer() {
                 enterKeyHint="done"
                 value={timer.taskName}
                 onChange={(e) => timer.setTaskName(e.target.value)}
-                placeholder="What are you focusing on? (e.g. MPPSC Polity PYQs or Geography notes)"
+                placeholder="What are you focusing on?"
               />
             </div>
 
@@ -399,16 +394,39 @@ export function Timer() {
             {timer.mode === 'pomodoro' && (
               <div className="timer-setting">
                 <span className="setting-label">Focus length</span>
-                <div className="seg">
-                  {FOCUS_PRESETS.map((m) => (
-                    <button
-                      key={m}
-                      className={timer.settings.focusMinutes === m ? 'active' : ''}
-                      onClick={() => timer.updateTimerSettings({ focusMinutes: m })}
-                    >
-                      {m}m
-                    </button>
-                  ))}
+                <div className="row wrap" style={{ gap: 8 }}>
+                  <div className="seg">
+                    {FOCUS_PRESETS.map((m) => (
+                      <button
+                        key={m}
+                        className={timer.settings.focusMinutes === m ? 'active' : ''}
+                        onClick={() => timer.updateTimerSettings({ focusMinutes: m })}
+                      >
+                        {m}m
+                      </button>
+                    ))}
+                  </div>
+                  <label className="row" style={{ gap: 6 }}>
+                    <input
+                      type="number"
+                      aria-label="Custom focus minutes"
+                      inputMode="numeric"
+                      min={1}
+                      max={180}
+                      className="input input-sm"
+                      style={{ width: 72 }}
+                      value={focusDraft}
+                      onChange={(e) => setFocusDraft(e.target.value)}
+                      onBlur={() => commitDurationDraft(focusDraft, timer.settings.focusMinutes, 1, 180, 'focusMinutes', setFocusDraft)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          commitDurationDraft(focusDraft, timer.settings.focusMinutes, 1, 180, 'focusMinutes', setFocusDraft);
+                          (e.currentTarget as HTMLInputElement).blur();
+                        }
+                      }}
+                    />
+                    <span className="tiny muted">min</span>
+                  </label>
                 </div>
               </div>
             )}
@@ -441,18 +459,6 @@ export function Timer() {
               <div className="stack" style={{ marginTop: 12 }}>
                 {timer.mode === 'pomodoro' && (
                   <div className="settings-inline">
-                    <Field label="Focus (min)">
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        min={1}
-                        max={180}
-                        className="input input-sm"
-                        value={focusDraft}
-                        onChange={(e) => setFocusDraft(e.target.value)}
-                        onBlur={() => commitDurationDraft(focusDraft, timer.settings.focusMinutes, 1, 180, 'focusMinutes', setFocusDraft)}
-                      />
-                    </Field>
                     <Field label="Break (min)">
                       <input
                         type="number"

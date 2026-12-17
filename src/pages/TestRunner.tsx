@@ -175,28 +175,62 @@ export function TestRunner() {
     visits: 0,
   }) as QuestionResponse;
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts (matching MyMPPSC: 1-9 options, ArrowLeft/P prev, ArrowRight/N next, F flag, U clear, C confidence, D focus, [/] jump)
   useEffect(() => {
     if (!test) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'ArrowRight') { e.preventDefault(); goTo(test.current_index + 1); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(test.current_index - 1); }
-      else if (e.key.toLowerCase() === 'f') { e.preventDefault(); mutateResponse(currentQId, { flagged: !currentResponse.flagged }); }
-      else if (e.key.toLowerCase() === 'u') { e.preventDefault(); mutateResponse(currentQId, { selected: [], revealed: false }); }
-      else if (e.key.toLowerCase() === 'd') { e.preventDefault(); setFocusMode((v) => !v); }
-      else if (e.key === ']') {
+      const q = questions.get(currentQId);
+      if (/^[1-9]$/.test(e.key) && q) {
+        const order = optionOrderFor(test, q);
+        const optKey = order[Number(e.key) - 1];
+        if (optKey) {
+          e.preventDefault();
+          const cur = currentResponse.selected || [];
+          const isM = q.question_type === 'multiple_correct';
+          const nextSel = isM ? (cur.includes(optKey) ? cur.filter((k) => k !== optKey) : [...cur, optKey]) : [optKey];
+          mutateResponse(currentQId, {
+            selected: nextSel,
+            revealed: test.config.feedback_mode === 'learning' ? true : currentResponse.revealed,
+          });
+        }
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        goTo(test.current_index + 1);
+      } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        goTo(test.current_index - 1);
+      } else if (e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        mutateResponse(currentQId, { flagged: !currentResponse.flagged });
+      } else if (e.key.toLowerCase() === 'u') {
+        e.preventDefault();
+        mutateResponse(currentQId, { selected: [], revealed: false });
+      } else if (e.key.toLowerCase() === 'c' && test.config.confidence !== 'off') {
+        e.preventDefault();
+        const order: Array<PracticeConfidence | null> = ['confident', 'unsure', 'guessed', null];
+        const nextConf = order[(order.indexOf(currentResponse.confidence ?? null) + 1) % order.length];
+        mutateResponse(currentQId, { confidence: nextConf });
+      } else if (e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        setFocusMode((v) => !v);
+      } else if (e.key === ']') {
+        e.preventDefault();
         const idx = test.question_ids.findIndex((id, i) => i > test.current_index && !(test.responses[id]?.selected?.length));
         if (idx !== -1) goTo(idx);
       } else if (e.key === '[') {
+        e.preventDefault();
         const idx = test.question_ids.findIndex((id, i) => i > test.current_index && test.responses[id]?.flagged);
         if (idx !== -1) goTo(idx);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [test, currentQId, currentResponse.flagged, goTo, mutateResponse]);
+  }, [test, questions, currentQId, currentResponse.flagged, currentResponse.selected, currentResponse.revealed, currentResponse.confidence, goTo, mutateResponse]);
 
   if (loading) return <Card className="card-pad"><div className="small muted">Preparing test runner…</div></Card>;
   if (!test || !currentQuestion) {

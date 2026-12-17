@@ -15,7 +15,7 @@ import { navigate } from '../ui/router';
 
 export function Dashboard() {
   const { db, toggleTask } = useStore();
-  const { questionIndex, attempts, mistakes, revisions, tests, mppscSyllabusProgress } = usePractice();
+  const { questionIndex, attempts, mistakes, revisions, mppscSyllabusProgress } = usePractice();
   const [mppscModel, setMppscModel] = useState<MppscSyllabusModel | null>(null);
 
   useEffect(() => {
@@ -56,7 +56,6 @@ export function Dashboard() {
   const bankPct = questionIndex.size ? Math.min(100, Math.round((uniqueAttempted / questionIndex.size) * 100)) : 0;
   const firstScored = useMemo(() => attempts.filter((a) => a.is_first_attempt && (a.outcome === 'correct' || a.outcome === 'incorrect')), [attempts]);
   const firstAcc = firstScored.length ? firstScored.filter((a) => a.outcome === 'correct').length / firstScored.length : NaN;
-  const unfinishedTest = useMemo(() => tests.find((t) => t.status === 'in_progress' || t.status === 'paused'), [tests]);
 
   const activeLec = db.lectures.find((l) => l.status === 'in_progress') ?? db.lectures[0] ?? null;
   const activeLecProg = activeLec ? lectureProgress(activeLec) : null;
@@ -146,11 +145,6 @@ export function Dashboard() {
             <button className="btn primary" onClick={() => navigate('/timer')}>
               <Icon name="timer" size={15} /> Start Focus
             </button>
-            {unfinishedTest && (
-              <button className="btn warn" onClick={() => navigate(`/runner/${encodeURIComponent(unfinishedTest.id)}`)}>
-                <Icon name="play" size={13} /> Resume Test
-              </button>
-            )}
             <button className="btn ghost" onClick={() => navigate('/forest')}>
               <Icon name="forest" size={15} /> Canopy
             </button>
