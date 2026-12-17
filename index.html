@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-density="comfortable">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="PrePTracK — Unified UPSC CSE & MPPSC preparation, PYQ test engine, spaced repetition, and deep-focus sanctuary." />
+  <meta id="themeColorMeta" name="theme-color" content="#f4f6fb" />
+  <title>PrePTracK — UPSC & MPPSC Preparation</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('mpt.theme') || localStorage.getItem('mup.theme');
+        if (!t) {
+          var sysLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+          t = sysLight ? 'light' : 'dark';
+        }
+        if (t !== 'light' && t !== 'dark') t = 'light';
+        document.documentElement.dataset.theme = t;
+        var d = localStorage.getItem('mpt.density') || 'comfortable';
+        document.documentElement.dataset.density = d === 'compact' ? 'compact' : 'comfortable';
+        var meta = document.getElementById('themeColorMeta');
+        if (meta) meta.setAttribute('content', t === 'dark' ? '#0b1020' : '#f4f6fb');
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>
