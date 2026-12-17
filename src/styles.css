@@ -273,7 +273,7 @@ input, select, textarea { color: var(--text); }
 
 .command-trigger {
   display: inline-flex; align-items: center; gap: 8px;
-  min-height: 34px; padding: 4px 10px; margin-left: 8px;
+  min-height: 34px; min-width: 0; padding: 4px 10px; margin-left: 8px;
   border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
   background: var(--surface-2); color: var(--text-faint);
   font-size: 13px; cursor: pointer; max-width: 290px;
@@ -441,7 +441,7 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 .tiny { font-size: 12px; }
 .divider { height: 1px; background: var(--line); margin: 12px 0; border: none; }
 .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-.kbd { font-size: 11px; font-family: var(--font-mono); border: 1px solid var(--line-strong); padding: 1px 6px; border-radius: 5px; background: var(--surface); color: var(--text-soft); font-weight: 600; }
+.kbd { font-size: 11px; font-family: var(--font-mono); border: 1px solid var(--line-strong); padding: 1px 6px; border-radius: 5px; background: var(--surface); color: var(--text-soft); font-weight: 600; white-space: nowrap; flex-shrink: 0; }
 .eyebrow { display: block; margin-bottom: 3px; color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .conf-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .conf-dot.c1 { background: var(--bad); }
