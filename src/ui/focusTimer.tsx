@@ -3,6 +3,8 @@ import { fmtClock } from '../lib/date';
 import { uid } from '../lib/id';
 import { useStore } from '../store/store';
 import { useToast } from './toast';
+import { Icon } from './icons';
+import { navigate } from './router';
 import { soundEngine, triggerHaptic, type SoundscapeId } from './soundEngine';
 
 export type TimerMode = 'pomodoro' | 'stopwatch';
@@ -140,6 +142,7 @@ export function FocusTimerProvider({ children }: { children: React.ReactNode }) 
   settingsRef.current = settings;
   const runtimeRef = useRef(runtime);
   runtimeRef.current = runtime;
+  const pipWinRef = useRef<Window | null>(null);
 
   useEffect(() => {
     soundEngine.setLoadingListener(setLoadingSoundscape);
@@ -385,6 +388,14 @@ export function FocusTimerProvider({ children }: { children: React.ReactNode }) 
     setRuntime((r) => ({ ...r, taskName }));
   }, []);
 
+  useEffect(() => () => {
+    try {
+      if (pipWinRef.current && !pipWinRef.current.closed) pipWinRef.current.close();
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   const openPiP = useCallback(async () => {
     const docPip = (window as unknown as { documentPictureInPicture?: { requestWindow: (o: { width: number; height: number }) => Promise<Window> } })
       .documentPictureInPicture;
@@ -392,37 +403,186 @@ export function FocusTimerProvider({ children }: { children: React.ReactNode }) 
       setMiniOpen(true);
       return;
     }
+    if (pipWinRef.current && !pipWinRef.current.closed) {
+      try {
+        pipWinRef.current.focus();
+        return;
+      } catch {
+        /* fall through to reopen */
+      }
+    }
     try {
-      const pipWin = await docPip.requestWindow({ width: 300, height: 220 });
-      pipWin.document.body.innerHTML = `
-        <div style="margin:0;height:100dvh;display:grid;place-items:center;font-family:system-ui,-apple-system,sans-serif;background:#0d111a;color:#eef2fa;text-align:center;">
-          <div>
-            <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#829dff;font-weight:700" id="phase"></div>
-            <div style="font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;margin:8px 0" id="clock"></div>
-            <div style="font-size:12px;color:#aab4d4" id="task"></div>
+      const pipWin = await docPip.requestWindow({ width: 320, height: 236 });
+      pipWinRef.current = pipWin;
+      const doc = pipWin.document;
+
+      const style = doc.createElement('style');
+      style.textContent = `
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+          --bg: #F8FAFC; --surface: #FFFFFF; --surface-2: #F1F5FD;
+          --line: rgba(15, 23, 42, 0.14); --text: #0F172A; --text-soft: #475569;
+          --accent: #2563EB; --accent-strong: #1D4ED8; --ok: #059669;
+        }
+        [data-theme='dark'] {
+          --bg: #070B18; --surface: #131C31; --surface-2: #1A2540;
+          --line: rgba(148, 163, 184, 0.24); --text: #F8FAFC; --text-soft: #94A3B8;
+          --accent: #60A5FA; --accent-strong: #2563EB; --ok: #10B981;
+        }
+        body {
+          height: 100dvh; overflow: hidden;
+          font-family: 'Poppins', 'Open Sans', system-ui, -apple-system, sans-serif;
+          background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 65%), var(--bg);
+          color: var(--text);
+          display: flex; flex-direction: column; justify-content: space-between;
+          padding: 14px 16px 16px;
+          user-select: none; -webkit-font-smoothing: antialiased;
+        }
+        .pip-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .pip-status { display: inline-flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+        .pip-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-soft); opacity: 0.5; }
+        .pip-dot.running { background: var(--accent); opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); animation: pipPulse 1.8s ease-in-out infinite; }
+        @keyframes pipPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.82); opacity: 0.55; } }
+        .pip-top-right { display: flex; align-items: center; gap: 8px; }
+        .pip-pct { font-size: 11.5px; font-weight: 700; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+        .pip-return {
+          border: 1px solid var(--line); background: var(--surface); color: var(--text-soft);
+          border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+          transition: transform 90ms ease-out, color 120ms ease-out;
+        }
+        .pip-return:hover { color: var(--text); }
+        .pip-return:active { transform: scale(0.95); }
+        .pip-center { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .pip-clock {
+          font-size: 48px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.04;
+          font-variant-numeric: tabular-nums; font-feature-settings: "zero" 0;
+        }
+        .pip-task {
+          font-size: 12.5px; color: var(--text-soft); max-width: 100%;
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .pip-bar { width: 100%; height: 3px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 6px; }
+        .pip-bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 0.3s linear; width: 0%; }
+        .pip-actions { display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .pip-btn {
+          height: 36px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line);
+          background: var(--surface); color: var(--text); font-size: 12.5px; font-weight: 650;
+          display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+          transition: transform 90ms ease-out, background-color 140ms ease-out;
+        }
+        .pip-btn:active { transform: scale(0.96); }
+        .pip-btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #ffffff; }
+        .pip-btn.pause { background: var(--surface-2); border-color: var(--line); color: var(--text); }
+        [hidden] { display: none !important; }
+      `;
+      doc.head.appendChild(style);
+
+      doc.body.innerHTML = `
+        <div class="pip-top">
+          <div class="pip-status"><span class="pip-dot" id="dot"></span><span id="phase">FOCUS</span></div>
+          <div class="pip-top-right">
+            <span class="pip-pct" id="pct"></span>
+            <button type="button" class="pip-return" id="retBtn" title="Return to Focus tab">Focus tab ↗</button>
           </div>
         </div>
+        <div class="pip-center">
+          <div class="pip-clock" id="clock">00:00</div>
+          <div class="pip-task" id="task">Deep focus</div>
+          <div class="pip-bar" id="barWrap"><div class="pip-bar-fill" id="barFill"></div></div>
+        </div>
+        <div class="pip-actions">
+          <button type="button" class="pip-btn primary" id="toggleBtn"></button>
+          <button type="button" class="pip-btn" id="secBtn" hidden></button>
+        </div>
       `;
+
+      const syncTheme = () => {
+        const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+        doc.documentElement.dataset.theme = theme;
+      };
+      syncTheme();
+      const themeObs = new MutationObserver(syncTheme);
+      themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+      const toggleBtn = doc.getElementById('toggleBtn');
+      const secBtn = doc.getElementById('secBtn');
+      const retBtn = doc.getElementById('retBtn');
+
+      toggleBtn?.addEventListener('click', () => toggle());
+      secBtn?.addEventListener('click', () => {
+        if (runtimeRef.current.phase === 'break') skipBreak();
+        else completeEarly();
+      });
+      retBtn?.addEventListener('click', () => {
+        try { window.focus(); } catch { /* ignore */ }
+        navigate('/timer');
+      });
+      const onPipKey = (e: KeyboardEvent) => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          toggle();
+        }
+      };
+      pipWin.addEventListener('keydown', onPipKey);
+
       const updatePip = () => {
         if (pipWin.closed) return;
         const r = runtimeRef.current;
         const sec = r.mode === 'pomodoro' ? Math.max(0, r.targetSeconds - r.elapsedSeconds) : r.elapsedSeconds;
-        const clockEl = pipWin.document.getElementById('clock');
-        const phaseEl = pipWin.document.getElementById('phase');
-        const taskEl = pipWin.document.getElementById('task');
+        const pct = r.mode === 'pomodoro' && r.targetSeconds > 0 ? Math.min(100, Math.round((r.elapsedSeconds / r.targetSeconds) * 100)) : 0;
+
+        const clockEl = doc.getElementById('clock');
+        const phaseEl = doc.getElementById('phase');
+        const taskEl = doc.getElementById('task');
+        const dotEl = doc.getElementById('dot');
+        const pctEl = doc.getElementById('pct');
+        const barWrap = doc.getElementById('barWrap');
+        const barFill = doc.getElementById('barFill');
+
         if (clockEl) clockEl.textContent = fmtClock(sec);
-        if (phaseEl) phaseEl.textContent = r.phase === 'break' ? 'Break' : 'Focus';
+        if (phaseEl) phaseEl.textContent = r.mode === 'stopwatch' ? 'STOPWATCH' : r.phase === 'break' ? 'BREAK' : 'FOCUS';
         if (taskEl) taskEl.textContent = r.taskName || 'Deep focus';
+        if (dotEl) dotEl.classList.toggle('running', r.isRunning);
+        if (pctEl) pctEl.textContent = r.mode === 'pomodoro' ? `${pct}%` : '';
+        if (barWrap) (barWrap as HTMLElement).hidden = r.mode !== 'pomodoro';
+        if (barFill) (barFill as HTMLElement).style.width = `${pct}%`;
+
+        if (toggleBtn) {
+          toggleBtn.className = `pip-btn ${r.isRunning ? 'pause' : 'primary'}`;
+          toggleBtn.textContent = r.isRunning ? 'Pause' : r.elapsedSeconds > 0 ? 'Resume' : 'Start';
+        }
+        if (secBtn) {
+          if (r.phase === 'break') {
+            (secBtn as HTMLElement).hidden = false;
+            secBtn.textContent = 'Skip break';
+          } else if (r.elapsedSeconds >= MIN_LOGGABLE_SECONDS && r.phase === 'focus') {
+            (secBtn as HTMLElement).hidden = false;
+            secBtn.textContent = 'Finish';
+          } else {
+            (secBtn as HTMLElement).hidden = true;
+          }
+        }
       };
+
       updatePip();
       const iv = window.setInterval(() => {
-        if (pipWin.closed) { window.clearInterval(iv); return; }
+        if (pipWin.closed) {
+          window.clearInterval(iv);
+          return;
+        }
         updatePip();
-      }, 400);
+      }, 250);
+
+      pipWin.addEventListener('pagehide', () => {
+        window.clearInterval(iv);
+        themeObs.disconnect();
+        pipWin.removeEventListener('keydown', onPipKey);
+        if (pipWinRef.current === pipWin) pipWinRef.current = null;
+      });
     } catch {
       setMiniOpen(true);
     }
-  }, []);
+  }, [toggle, completeEarly, skipBreak]);
 
   const displaySeconds =
     runtime.mode === 'pomodoro' ? Math.max(0, runtime.targetSeconds - runtime.elapsedSeconds) : runtime.elapsedSeconds;
@@ -473,18 +633,39 @@ export function FocusTimerProvider({ children }: { children: React.ReactNode }) 
     <Ctx.Provider value={value}>
       {children}
       {miniOpen && (
-        <div className="focus-mini-player">
-          <button className="mini-close" onClick={() => setMiniOpen(false)} aria-label="Close mini player">
-            ✕
-          </button>
-          <div>
-            <span>{runtime.phase === 'break' ? 'BREAK' : 'FOCUS'}</span>
-            <b>{fmtClock(displaySeconds)}</b>
-            <small>{runtime.taskName || 'Deep focus'}</small>
+        <div className="focus-mini-player" role="region" aria-label="Floating Focus Timer">
+          <div className="mini-head">
+            <span className="mini-phase">
+              <span className={`mini-dot ${runtime.isRunning ? 'running' : ''}`} aria-hidden="true" />
+              {runtime.mode === 'stopwatch' ? 'STOPWATCH' : runtime.phase === 'break' ? 'BREAK' : 'FOCUS'}
+            </span>
+            <div className="mini-head-actions">
+              <button className="mini-icon-btn" onClick={() => navigate('/timer')} title="Open Focus room" aria-label="Open Focus room">
+                <Icon name="expand" size={13} />
+              </button>
+              <button className="mini-icon-btn" onClick={() => setMiniOpen(false)} title="Close mini player" aria-label="Close mini player">
+                <Icon name="close" size={13} />
+              </button>
+            </div>
           </div>
-          <button className="mini-control" onClick={toggle} aria-label={runtime.isRunning ? 'Pause' : 'Start'}>
-            {runtime.isRunning ? '❚❚' : '▶'}
-          </button>
+          <div className="mini-body">
+            <div className="mini-copy">
+              <b>{fmtClock(displaySeconds)}</b>
+              <small>{runtime.taskName || 'Deep focus'}</small>
+            </div>
+            <button
+              className={`mini-control ${runtime.isRunning ? 'running' : ''}`}
+              onClick={toggle}
+              aria-label={runtime.isRunning ? 'Pause' : 'Start'}
+            >
+              <Icon name={runtime.isRunning ? 'pause' : 'play'} size={15} />
+            </button>
+          </div>
+          {runtime.mode === 'pomodoro' && runtime.targetSeconds > 0 && (
+            <div className="mini-progress" aria-hidden="true">
+              <div style={{ width: `${Math.min(100, Math.round((runtime.elapsedSeconds / runtime.targetSeconds) * 100))}%` }} />
+            </div>
+          )}
         </div>
       )}
     </Ctx.Provider>

@@ -32,6 +32,7 @@ export type IconName =
   | 'volumeOff'
   | 'plus'
   | 'play'
+  | 'pause'
   | 'menu'
   | 'chevronLeft'
   | 'chevronRight'
@@ -217,6 +218,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
   ),
   plus: <path d="M12 5v14M5 12h14" />,
   play: <path d="m7 4 13 8-13 8V4Z" fill="currentColor" stroke="none" />,
+  pause: (
+    <>
+      <rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none" />
+      <rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor" stroke="none" />
+    </>
+  ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   chevronLeft: <path d="m15 18-6-6 6-6" />,
   chevronRight: <path d="m9 18 6-6-6-6" />,
