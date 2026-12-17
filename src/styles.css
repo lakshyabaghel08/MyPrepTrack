@@ -490,12 +490,35 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 .r-chip { display: inline-grid; place-items: center; min-width: 24px; height: 22px; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 750; background: var(--accent-soft); color: var(--accent); }
 
 /* Dashboard, Syllabus, Tasks, Calendar, Lectures */
-.dashboard-primary-grid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.45fr); gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+.dashboard-primary-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.35fr); gap: var(--gap-grid); margin-bottom: var(--gap-grid); }
+.exam-countdown-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.exam-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+  border-radius: var(--radius-sm); border: 1px solid var(--line-strong);
+  background: var(--surface); color: var(--text); cursor: pointer;
+  transition: border-color var(--dur) var(--ease-out), transform 90ms var(--ease-out);
+}
+.exam-pill:active { transform: scale(0.97); }
+.exam-pill-label { font-size: 12px; font-weight: 600; color: var(--text-faint); }
+.exam-pill b { font-size: 13.5px; color: var(--accent); }
+.dash-cockpit {
+  border-color: color-mix(in srgb, var(--accent) 32%, var(--line-strong));
+  background: radial-gradient(125% 95% at 0% 0%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 62%), var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.dash-cockpit-kicker { font-size: 11.5px; font-weight: 750; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.dash-cockpit-hero { width: 100%; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 10px 0 8px; }
+.dash-cockpit-spark { width: 128px; flex-shrink: 0; }
+.dash-week-dots { width: 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 12px; }
+.dash-day-dot { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px 0; border-radius: var(--radius-xs); background: var(--surface-2); border: 1px solid transparent; }
+.dash-day-dot .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); }
+.dash-day-dot.active .dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.dash-day-dot.today { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.dash-day-dot .lbl { font-size: 10.5px; font-weight: 650; color: var(--text-faint); font-variant-numeric: tabular-nums; }
 .today-study-card {
   min-height: 244px; padding: var(--pad-card); display: flex; flex-direction: column; align-items: flex-start;
-  background: radial-gradient(125% 95% at 0% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 62%), var(--surface);
 }
-.today-study-value { font-size: clamp(38px, 4.2vw, 50px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.04; margin: 12px 0 4px; font-variant-numeric: tabular-nums; }
+.today-study-value { font-size: clamp(38px, 4.2vw, 52px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; font-variant-numeric: tabular-nums; }
 .today-study-meta { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .today-study-meta span { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-faint); padding-right: 8px; border-right: 1px solid var(--line); }
 .today-study-meta span:last-child { border-right: 0; padding-right: 0; }
@@ -523,8 +546,8 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 13.75px; }
 .dash-kpi-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dash-kpi-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dash-kpi {
-  display: flex; flex-direction: column; gap: 3px; min-width: 0;
-  padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2);
+  display: flex; flex-direction: column; gap: 5px; min-width: 0;
+  padding: 12px 13px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2);
 }
 .dash-kpi-label { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-faint); }
 .dash-kpi-val { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); line-height: 1.2; }

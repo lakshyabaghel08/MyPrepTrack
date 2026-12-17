@@ -8,7 +8,7 @@ import { fmtPct } from '../mppsc/util';
 import { usePractice } from '../store/practiceStore';
 import { dashboardStats, forestLevelForMinutes, paperStats, taskTrend } from '../store/selectors';
 import { useStore } from '../store/store';
-import { ColumnsChart, HBars, LineChart } from '../ui/charts';
+import { ColumnsChart, HBars, LineChart, Sparkline } from '../ui/charts';
 import { Bar, Card, CardHead } from '../ui/components';
 import { Icon } from '../ui/icons';
 import { navigate } from '../ui/router';
@@ -16,7 +16,6 @@ import { navigate } from '../ui/router';
 export function Dashboard() {
   const { db, toggleTask } = useStore();
   const { questionIndex, attempts, mistakes, revisions, tests, mppscSyllabusProgress } = usePractice();
-  const [timelineOpen, setTimelineOpen] = useState(false);
   const [mppscModel, setMppscModel] = useState<MppscSyllabusModel | null>(null);
 
   useEffect(() => {
@@ -54,6 +53,7 @@ export function Dashboard() {
   const dueQRev = revBuckets.overdue.length + revBuckets.dueToday.length;
   const openMistakes = useMemo(() => mistakes.filter((m) => m.status === 'open' && questionIndex.has(m.question_id)).length, [mistakes, questionIndex]);
   const uniqueAttempted = useMemo(() => new Set(attempts.map((a) => a.question_id)).size, [attempts]);
+  const bankPct = questionIndex.size ? Math.min(100, Math.round((uniqueAttempted / questionIndex.size) * 100)) : 0;
   const firstScored = useMemo(() => attempts.filter((a) => a.is_first_attempt && (a.outcome === 'correct' || a.outcome === 'incorrect')), [attempts]);
   const firstAcc = firstScored.length ? firstScored.filter((a) => a.outcome === 'correct').length / firstScored.length : NaN;
   const unfinishedTest = useMemo(() => tests.find((t) => t.status === 'in_progress' || t.status === 'paused'), [tests]);
@@ -75,42 +75,56 @@ export function Dashboard() {
           </div>
         </div>
         {showUpsc && dates && (
-          <div className={`exam-timeline ${timelineOpen ? 'open' : ''}`}>
-            <button className="exam-timeline-toggle" onClick={() => setTimelineOpen((v) => !v)} aria-expanded={timelineOpen}>
-              <Icon name="chevronRight" size={14} className="caret" />
-              <span>
-                UPSC Prelims {db.settings.targetExamYear}: <b className="mono">{prelimsLeft}d</b>
-              </span>
+          <div className="exam-countdown-strip">
+            <button className="exam-pill" onClick={() => navigate('/calendar')} title={`Prelims: ${dates.prelims}`}>
+              <span className="exam-pill-label">Prelims {db.settings.targetExamYear}</span>
+              <b className="mono">{prelimsLeft}d</b>
             </button>
-            <div className="exam-timeline-list">
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <span>Prelims ({dates.prelims})</span>
-                <b className="mono">{prelimsLeft}d</b>
-              </div>
-              <div className="row" style={{ justifyContent: 'space-between' }}>
-                <span>Mains ({dates.mainsCommencement})</span>
-                <b className="mono">{mainsLeft}d</b>
-              </div>
-            </div>
+            <button className="exam-pill" onClick={() => navigate('/calendar')} title={`Mains: ${dates.mainsCommencement}`}>
+              <span className="exam-pill-label">Mains</span>
+              <b className="mono">{mainsLeft}d</b>
+            </button>
           </div>
         )}
       </div>
 
-      {/* Primary Today Cockpit */}
+      {/* Asymmetric Command Cockpit */}
       <div className="dashboard-primary-grid">
-        <Card className="today-study-card">
+        <Card className="today-study-card dash-cockpit">
           <div className="row" style={{ width: '100%', justifyContent: 'space-between' }}>
-            <h2 style={{ fontSize: 15.5, fontWeight: 700 }}>Today&apos;s Focus</h2>
+            <span className="dash-cockpit-kicker">Today&apos;s Focus</span>
             <div className="row" style={{ gap: 6 }}>
-              <span className="chip ok mono">{targetPct}%</span>
+              <span className="chip accent mono">{targetPct}%</span>
               <span className="chip">{forestLevel.name}</span>
             </div>
           </div>
-          <div className="today-study-value mono">{fmtDuration(stats.todayMinutes)}</div>
-          <div className="tiny muted" style={{ marginBottom: 10 }}>
-            Target {fmtDuration(db.settings.dailyTargetMinutes)}
+
+          <div className="dash-cockpit-hero">
+            <div>
+              <div className="today-study-value mono">{fmtDuration(stats.todayMinutes)}</div>
+              <div className="tiny muted">of {fmtDuration(db.settings.dailyTargetMinutes)} daily goal</div>
+            </div>
+            <div className="dash-cockpit-spark" title="7-day study trend">
+              <Sparkline points={stats.days7.map((d) => d.minutes)} color="var(--accent)" height={44} />
+            </div>
           </div>
+
           <Bar value={targetPct} />
+
+          {/* 7-day consistency strip */}
+          <div className="dash-week-dots" aria-label="Last 7 days study activity">
+            {stats.days7.map((d) => (
+              <div
+                key={d.day}
+                className={`dash-day-dot ${d.minutes > 0 ? 'active' : ''} ${d.day === today ? 'today' : ''}`}
+                title={`${d.day}: ${fmtDuration(d.minutes)}`}
+              >
+                <span className="dot" />
+                <span className="lbl">{d.day.slice(8)}</span>
+              </div>
+            ))}
+          </div>
+
           <div className="today-study-meta">
             <span>
               <small>Streak</small>
@@ -127,6 +141,7 @@ export function Dashboard() {
               </b>
             </span>
           </div>
+
           <div className="row wrap" style={{ gap: 8, marginTop: 'auto', width: '100%' }}>
             <button className="btn primary" onClick={() => navigate('/timer')}>
               <Icon name="timer" size={15} /> Start Focus
@@ -154,10 +169,10 @@ export function Dashboard() {
           />
           <div className="dashboard-list">
             {todaysTasks.length === 0 ? (
-              <div className="empty" style={{ padding: 28 }}>
-                <div className="small">No pending tasks for today.</div>
+              <div className="empty" style={{ padding: 32 }}>
+                <div className="small">All caught up for today.</div>
                 <button className="btn sm" onClick={() => navigate('/tasks')}>
-                  <Icon name="plus" size={14} /> Plan today
+                  <Icon name="plus" size={14} /> Add task
                 </button>
               </div>
             ) : (
@@ -201,14 +216,17 @@ export function Dashboard() {
                   {uniqueAttempted}
                   <small>/{questionIndex.size}</small>
                 </b>
+                <Bar value={bankPct} />
               </div>
               <div className="dash-kpi">
                 <span className="dash-kpi-label">1st-Attempt Acc</span>
                 <b className="dash-kpi-val mono">{fmtPct(firstAcc)}</b>
+                <span className="tiny muted">{firstScored.length} scored</span>
               </div>
               <div className="dash-kpi">
                 <span className="dash-kpi-label">2026 Syllabus</span>
                 <b className="dash-kpi-val mono">{mppscSyl.pct}%</b>
+                <Bar value={mppscSyl.pct} tone="ok" />
               </div>
             </div>
             <div className="row wrap" style={{ gap: 8 }}>
@@ -236,9 +254,16 @@ export function Dashboard() {
               <div className="dash-kpi">
                 <span className="dash-kpi-label">Active Lecture Series</span>
                 <strong className="dash-kpi-title">{activeLec ? activeLec.subject : 'No series yet'}</strong>
-                <span className="tiny muted">
-                  {activeLecProg ? `${activeLecProg.count}/${activeLecProg.total} lectures (${activeLecProg.pct}%)` : 'Add in Geo Lectures'}
-                </span>
+                {activeLecProg ? (
+                  <>
+                    <span className="tiny muted">
+                      {activeLecProg.count}/{activeLecProg.total} lectures ({activeLecProg.pct}%)
+                    </span>
+                    <Bar value={activeLecProg.pct} tone="geo" />
+                  </>
+                ) : (
+                  <span className="tiny muted">Add in Geo Lectures</span>
+                )}
               </div>
               <div className="dash-kpi">
                 <span className="dash-kpi-label">R1–R5 Queue</span>
