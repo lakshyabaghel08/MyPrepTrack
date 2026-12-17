@@ -29,6 +29,7 @@ export function Timer() {
   const timer = useFocusTimer();
   const { push } = useToast();
   const stageRef = useRef<HTMLDivElement>(null);
+  const nativeFsRef = useRef(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -47,7 +48,15 @@ export function Timer() {
   useEffect(() => { setLongBreakDraft(String(timer.settings.longBreakMinutes)); }, [timer.settings.longBreakMinutes]);
 
   useEffect(() => {
-    const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
+    const onFs = () => {
+      if (document.fullscreenElement) {
+        nativeFsRef.current = true;
+        setFullscreen(true);
+      } else if (nativeFsRef.current) {
+        nativeFsRef.current = false;
+        setFullscreen(false);
+      }
+    };
     document.addEventListener('fullscreenchange', onFs);
     return () => document.removeEventListener('fullscreenchange', onFs);
   }, []);
@@ -77,21 +86,22 @@ export function Timer() {
 
   const enterFullscreen = async () => {
     if (fullscreen) {
+      nativeFsRef.current = false;
+      setFullscreen(false);
       if (document.fullscreenElement) {
         await document.exitFullscreen().catch(() => {});
       }
-      setFullscreen(false);
       return;
     }
-    if (!stageRef.current) {
-      setFullscreen(true);
-      return;
-    }
+    setFullscreen(true);
+    if (!stageRef.current?.requestFullscreen) return;
     try {
       await stageRef.current.requestFullscreen();
-      setFullscreen(true);
+      if (document.fullscreenElement === stageRef.current) {
+        nativeFsRef.current = true;
+      }
     } catch {
-      setFullscreen(true);
+      nativeFsRef.current = false;
     }
   };
 
