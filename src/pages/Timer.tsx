@@ -6,7 +6,7 @@ import { useStore } from '../store/store';
 import { Bar, Card, CardHead, Confirm, Field, Modal, Seg } from '../ui/components';
 import { FlipClock } from '../ui/FlipClock';
 import { FocusAtmosphere } from '../ui/focusAtmosphere';
-import { MIN_LOGGABLE_SECONDS, useFocusTimer, type AtmosphereChoice } from '../ui/focusTimer';
+import { MIN_LOGGABLE_SECONDS, useFocusTimer } from '../ui/focusTimer';
 import { Icon } from '../ui/icons';
 import { navigate } from '../ui/router';
 import { SOUNDSCAPE_LABELS, soundEngine, type SoundscapeId } from '../ui/soundEngine';
@@ -15,14 +15,20 @@ import { useToast } from '../ui/toast';
 const FOCUS_PRESETS = [25, 30, 45, 50, 90];
 const MINDFUL_INTERVALS = [5, 10, 15, 20, 30];
 
-const ATMOSPHERE_OPTIONS: Array<{ value: AtmosphereChoice; label: string }> = [
-  { value: 'woodland', label: 'Woodland' },
-  { value: 'night', label: 'Night Sky' },
-  { value: 'rainfall', label: 'Rain' },
-  { value: 'fireside', label: 'Fireside' },
-  { value: 'ocean', label: 'Ocean' },
-  { value: 'lotr', label: 'Shire' },
-];
+function useAppTheme(): 'light' | 'dark' {
+  const [theme, setTheme] = useState<'light' | 'dark'>(() =>
+    typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
+  );
+  useEffect(() => {
+    const root = document.documentElement;
+    const sync = () => setTheme(root.dataset.theme === 'dark' ? 'dark' : 'light');
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => obs.disconnect();
+  }, []);
+  return theme;
+}
 
 export function Timer() {
   const { db, logManualStudy } = useStore();
@@ -174,18 +180,9 @@ export function Timer() {
     setManualTask('');
   };
 
-  const envClass =
-    timer.settings.atmosphere === 'night'
-      ? 'environment-night'
-      : timer.settings.atmosphere === 'rainfall'
-        ? 'environment-rain'
-        : timer.settings.atmosphere === 'fireside'
-          ? 'environment-fireside'
-          : timer.settings.atmosphere === 'ocean'
-            ? 'environment-ocean'
-            : timer.settings.atmosphere === 'lotr'
-              ? 'environment-shire'
-              : 'environment-woodland';
+  const appTheme = useAppTheme();
+  const envClass = appTheme === 'dark' ? 'environment-night' : 'environment-light';
+  const atmosphereKind = appTheme === 'dark' ? 'night' : 'light';
 
   const phaseWord =
     timer.mode === 'stopwatch'
@@ -215,7 +212,7 @@ export function Timer() {
 
       {/* Self-contained focus stage (atmosphere & Night Sky stay local to this room) */}
       <section className={`focus-workspace ${envClass} ${fullscreen ? 'fullscreen' : ''}`} ref={stageRef}>
-        <FocusAtmosphere kind={timer.settings.atmosphere} />
+        <FocusAtmosphere kind={atmosphereKind} />
 
         {fullscreen ? (
           <div className="focus-stage-inner">
@@ -416,34 +413,19 @@ export function Timer() {
               </div>
             )}
 
-            <div className="timer-sound-row">
-              <Field label="Atmosphere">
-                <select
-                  className="input input-sm"
-                  value={timer.settings.atmosphere}
-                  onChange={(e) => timer.updateTimerSettings({ atmosphere: e.target.value as AtmosphereChoice })}
-                >
-                  {ATMOSPHERE_OPTIONS.map((a) => (
-                    <option key={a.value} value={a.value}>
-                      {a.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Ambient soundscape">
-                <select
-                  className="input input-sm"
-                  value={timer.settings.soundscape}
-                  onChange={(e) => timer.updateTimerSettings({ soundscape: e.target.value as SoundscapeId })}
-                >
-                  {(Object.keys(SOUNDSCAPE_LABELS) as SoundscapeId[]).map((id) => (
-                    <option key={id} value={id}>
-                      {SOUNDSCAPE_LABELS[id].label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </div>
+            <Field label="Ambient soundscape">
+              <select
+                className="input input-sm"
+                value={timer.settings.soundscape}
+                onChange={(e) => timer.updateTimerSettings({ soundscape: e.target.value as SoundscapeId })}
+              >
+                {(Object.keys(SOUNDSCAPE_LABELS) as SoundscapeId[]).map((id) => (
+                  <option key={id} value={id}>
+                    {SOUNDSCAPE_LABELS[id].label}
+                  </option>
+                ))}
+              </select>
+            </Field>
 
             <label className="setting-switch">
               <input

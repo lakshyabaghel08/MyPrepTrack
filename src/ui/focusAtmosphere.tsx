@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import type { SoundscapeId } from './soundEngine';
 
-export type FocusAtmosphereKind = SoundscapeId | 'night';
+export type FocusAtmosphereKind = 'light' | 'night';
 
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(
@@ -16,44 +15,6 @@ function usePrefersReducedMotion(): boolean {
   }, []);
   return reduced;
 }
-
-/** Deterministic PRNG so atmosphere particles render identically across re-renders without layout flash. */
-function seeded(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Exact Witherwood leaf parameters: 12 delicate 5px leaves, linear diagonal fall (20–45s), opacity 0.2–0.6. */
-const WITHERWOOD_LEAVES = (() => {
-  const rand = seeded(20261217);
-  return Array.from({ length: 12 }, (_, i) => ({
-    id: i,
-    sx: `${(rand() * 100).toFixed(2)}%`,
-    ex: `${((rand() - 0.5) * 60).toFixed(2)}%`,
-    dur: `${(20 + rand() * 25).toFixed(2)}s`,
-    op: Number((0.2 + rand() * 0.4).toFixed(3)),
-    rot: `${Math.round(360 + rand() * 720)}deg`,
-    delay: `${(rand() * -30).toFixed(2)}s`,
-  }));
-})();
-
-const RAIN_DROPS = Array.from({ length: 84 }, (_, i) => {
-  const far = i % 3 === 0;
-  return {
-    id: i,
-    far,
-    left: ((i * 29 + (i % 7) * 5) % 100) + '%',
-    height: far ? 14 + (i % 4) * 3 : 18 + (i % 5) * 4,
-    opacity: far ? 0.12 + (i % 4) * 0.03 : 0.2 + (i % 4) * 0.05,
-    dur: (far ? 1.55 + (i % 5) * 0.18 : 0.95 + (i % 6) * 0.12) + 's',
-    delay: -((i % 20) * 0.14) + 's',
-  };
-});
 
 const STARS = Array.from({ length: 42 }, (_, i) => ({
   id: i,
@@ -96,43 +57,6 @@ export function FocusAtmosphere({ kind }: { kind: FocusAtmosphereKind }) {
       <div className="focus-glow">
         <div className="focus-glow-inner" />
       </div>
-      {!reducedMotion && (kind === 'woodland' || kind === 'lotr') && (
-        <div className="leaf-veil">
-          {WITHERWOOD_LEAVES.map((l) => (
-            <div
-              key={l.id}
-              className="particle-leaf"
-              style={
-                {
-                  '--sx': l.sx,
-                  '--ex': l.ex,
-                  '--dur': l.dur,
-                  '--op': l.op,
-                  '--rot': l.rot,
-                  animationDelay: l.delay,
-                } as React.CSSProperties
-              }
-            />
-          ))}
-        </div>
-      )}
-      {!reducedMotion && kind === 'rainfall' && (
-        <div className="rain-veil">
-          {RAIN_DROPS.map((d) => (
-            <div
-              key={d.id}
-              className={`rain-drop ${d.far ? 'layer-far' : ''}`}
-              style={{
-                left: d.left,
-                height: d.height,
-                opacity: d.opacity,
-                animationDuration: d.dur,
-                animationDelay: d.delay,
-              }}
-            />
-          ))}
-        </div>
-      )}
       {kind === 'night' && (
         <div className="night-sky">
           {STARS.map((s) => (
