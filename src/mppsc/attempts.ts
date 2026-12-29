@@ -3,6 +3,7 @@ import type {
   PracticeAttempt,
   PracticeExamId,
   PracticeMistake,
+  PracticeRevision,
   PracticeSettings,
   PracticeTest,
   QuestionIndexMeta,
@@ -61,7 +62,7 @@ export async function recordPracticeAttempts({
       disputed: Boolean(row.disputed),
       key_status: q?.supplied?.status || 'unknown',
       scoring_basis: row.answer_basis || 'unknown',
-      confidence: row.confidence || null,
+      confidence: row.outcome === 'incorrect' ? null : (row.confidence ?? (row.outcome === 'correct' ? 'confident' : null)),
       flagged: Boolean(row.flagged),
       time_spent_ms: row.time_spent_ms || 0,
       marks: row.marks || 0,
@@ -76,7 +77,19 @@ export async function recordPracticeAttempts({
   await idbPutMany(IDB_STORES.ATTEMPTS, attempts);
   const mistakesTouched = await updateMistakes({ test, result, metaIndex, createdAt });
   const revisionUpdates = [];
+  const scope = settings.revision?.scope ?? 'weak_only';
+  const slowSec = settings.revision?.slowAnswerSeconds ?? 120;
   for (const att of attempts) {
+    const isEasyNew =
+      scope === 'weak_only' &&
+      att.outcome === 'correct' &&
+      (att.confidence ?? 'confident') === 'confident' &&
+      !att.flagged &&
+      (att.time_spent_ms || 0) / 1000 <= slowSec;
+    if (isEasyNew) {
+      const existingRev = await idbGet<PracticeRevision>(IDB_STORES.REVISION, att.question_id);
+      if (!existingRev) continue;
+    }
     revisionUpdates.push(await applyAttemptToQuestionSchedule(att, metaIndex.get(att.question_id), settings));
   }
   return { attempts, revisionUpdates, mistakesTouched };

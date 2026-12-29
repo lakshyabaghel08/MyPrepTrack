@@ -210,7 +210,12 @@ export function TestRunner() {
       } else if (e.key.toLowerCase() === 'u') {
         e.preventDefault();
         mutateResponse(currentQId, { selected: [], revealed: false });
-      } else if (e.key.toLowerCase() === 'c' && test.config.confidence !== 'off') {
+      } else if (e.key.toLowerCase() === 'c' && test.config.confidence !== 'off' && q) {
+        const isWrongRevealed =
+          test.config.feedback_mode === 'learning' &&
+          currentResponse.revealed &&
+          evaluateResponse(q, currentResponse, test.config.answer_policy).outcome === 'incorrect';
+        if (isWrongRevealed) return;
         e.preventDefault();
         const order: Array<PracticeConfidence | null> = ['confident', 'unsure', 'guessed', null];
         const nextConf = order[(order.indexOf(currentResponse.confidence ?? null) + 1) % order.length];
@@ -375,18 +380,22 @@ export function TestRunner() {
           </div>
 
           <div className="row wrap" style={{ justifyContent: 'space-between', marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
-            <div className="row wrap" style={{ gap: 6 }}>
-              <span className="tiny muted">Confidence:</span>
-              {(['confident', 'unsure', 'guessed'] as PracticeConfidence[]).map((c) => (
-                <button
-                  key={c}
-                  className={`chip click ${currentResponse.confidence === c ? 'accent' : ''}`}
-                  onClick={() => mutateResponse(currentQId, { confidence: currentResponse.confidence === c ? null : c })}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
+            {showSolution && evalRes?.outcome === 'incorrect' ? (
+              <span className="tiny muted">Incorrect answers automatically reset to Level 1 revision</span>
+            ) : (
+              <div className="row wrap" style={{ gap: 6 }}>
+                <span className="tiny muted">Confidence:</span>
+                {(['confident', 'unsure', 'guessed'] as PracticeConfidence[]).map((c) => (
+                  <button
+                    key={c}
+                    className={`chip click ${currentResponse.confidence === c ? 'accent' : ''}`}
+                    onClick={() => mutateResponse(currentQId, { confidence: currentResponse.confidence === c ? null : c })}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="row" style={{ gap: 8 }}>
               <button className="btn sm" disabled={test.current_index === 0} onClick={() => goTo(test.current_index - 1)}>
                 ← Prev

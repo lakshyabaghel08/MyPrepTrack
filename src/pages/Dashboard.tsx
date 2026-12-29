@@ -49,7 +49,8 @@ export function Dashboard() {
     () => (mppscModel ? mppscSummaryStats(mppscModel, mppscSyllabusProgress) : { total: 0, done: 0, pct: 0 }),
     [mppscModel, mppscSyllabusProgress],
   );
-  const revBuckets = useMemo(() => bucketiseQuestionRevisions(revisions, today), [revisions, today]);
+  const validRevs = useMemo(() => revisions.filter((r) => questionIndex.has(r.question_id)), [revisions, questionIndex]);
+  const revBuckets = useMemo(() => bucketiseQuestionRevisions(validRevs, today), [validRevs, today]);
   const dueQRev = revBuckets.overdue.length + revBuckets.dueToday.length;
   const openMistakes = useMemo(() => mistakes.filter((m) => m.status === 'open' && questionIndex.has(m.question_id)).length, [mistakes, questionIndex]);
   const uniqueAttempted = useMemo(() => new Set(attempts.map((a) => a.question_id)).size, [attempts]);

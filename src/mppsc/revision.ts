@@ -2,7 +2,7 @@ import type { AttemptOutcome, PracticeAttempt, PracticeConfidence, PracticeExamI
 import { addDays, todayKey } from '../lib/date';
 import { clamp, round } from '../lib/id';
 import { DEFAULT_PRACTICE_SETTINGS, IDB_STORES, REVISION_HISTORY_CAP } from './constants';
-import { idbGet, idbGetAll, idbPut, idbRemove } from './idb';
+import { idbGet, idbGetAll, idbPut, idbPutMany, idbRemove } from './idb';
 
 function stateForLevel(level: number): PracticeRevision['state'] {
   if (level <= 1) return 'learning';
@@ -42,13 +42,14 @@ export function computeQuestionSchedule({
   let multiplier = 1;
 
   if (outcome === 'correct') {
-    if (confidence === 'guessed') {
+    const effConfidence = confidence ?? 'confident';
+    if (effConfidence === 'guessed') {
       level = Math.max(1, cfg.hardResetTo || 1);
       ease = clamp(round(ease * 0.9, 3), 0.5, 1.6);
       streak = Math.max(0, prevStreak - 1);
       reasons.push('Answered correctly but marked as guessed', `reset to level ${level}`);
       multiplier = cfg.guessMultiplier ?? 0.5;
-    } else if (confidence === 'unsure') {
+    } else if (effConfidence === 'unsure') {
       level = clamp(Math.max(1, prevLevel || 1), 1, maxLevel);
       multiplier = cfg.uncertainMultiplier ?? 0.6;
       streak = Math.max(1, prevStreak);
@@ -56,8 +57,8 @@ export function computeQuestionSchedule({
     } else {
       streak = prevStreak + 1;
       level = clamp((prevLevel || 0) + 1, 1, maxLevel);
-      ease = clamp(round(ease * (confidence === 'confident' ? 1.05 : 1.0), 3), 0.5, 1.6);
-      reasons.push(confidence === 'confident' ? 'Answered correctly and confident' : 'Answered correctly', `extended to level ${level}/${maxLevel}`);
+      ease = clamp(round(ease * 1.05, 3), 0.5, 1.6);
+      reasons.push(confidence === 'confident' ? 'Answered correctly and confident' : 'Answered correctly (auto-confident)', `extended to level ${level}/${maxLevel}`);
     }
     if (timeSpentSec !== null && Number.isFinite(timeSpentSec) && timeSpentSec > (cfg.slowAnswerSeconds ?? 120)) {
       multiplier *= 0.75;
@@ -75,8 +76,18 @@ export function computeQuestionSchedule({
   }
 
   const baseDays = intervals[level] ?? intervals[maxLevel] ?? 1;
-  const days = clamp(Math.round(baseDays * ease * multiplier), cfg.minIntervalDays ?? 1, cfg.maxIntervalDays ?? 180);
-  const nextDue = addDays(todayKey(now), days);
+  const today = todayKey(now);
+  let days = clamp(Math.round(baseDays * ease * multiplier), cfg.minIntervalDays ?? 1, cfg.maxIntervalDays ?? 35);
+  let nextDue = addDays(today, days);
+  const examDate = cfg.examDate === undefined ? '2027-02-07' : cfg.examDate;
+  if (examDate) {
+    const cutoff = addDays(examDate, -3);
+    if (cutoff > today && nextDue > cutoff) {
+      nextDue = cutoff;
+      const diffMs = new Date(`${cutoff}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime();
+      days = Math.max(1, Math.round(diffMs / 86400000));
+    }
+  }
 
   return {
     level,
@@ -89,7 +100,7 @@ export function computeQuestionSchedule({
     reason: reasons.join('; ') + '.',
     basis: {
       outcome,
-      confidence: confidence || null,
+      confidence: outcome === 'incorrect' ? null : (confidence ?? (outcome === 'correct' ? 'confident' : null)),
       previous_level: prevLevel,
       new_level: level,
       base_days: baseDays,
@@ -226,4 +237,64 @@ export function bucketiseQuestionRevisions(records: PracticeRevision[], today = 
   overdue.sort((a, b) => a.next_due.localeCompare(b.next_due));
   upcoming.sort((a, b) => a.next_due.localeCompare(b.next_due));
   return { overdue, dueToday, upcoming };
+}
+
+function duePriorityScore(r: PracticeRevision): number {
+  const out = r.last_result?.outcome;
+  const conf = r.last_result?.confidence;
+  if (out === 'incorrect') return 0;
+  if (out === 'unanswered') return 1;
+  if (conf === 'guessed') return 2;
+  if (conf === 'unsure') return 3;
+  return 4;
+}
+
+/** Sort due items: wrong/lapsed first, then guessed/unsure, then most lapses, then oldest due date. */
+export function prioritiseDueRevisions(records: PracticeRevision[]): PracticeRevision[] {
+  return [...records].sort((a, b) => {
+    const pa = duePriorityScore(a);
+    const pb = duePriorityScore(b);
+    if (pa !== pb) return pa - pb;
+    if ((b.lapses || 0) !== (a.lapses || 0)) return (b.lapses || 0) - (a.lapses || 0);
+    return a.next_due.localeCompare(b.next_due);
+  });
+}
+
+/**
+ * Keep `dailyCap` highest-priority due questions for today and spread excess overdue/due
+ * backlog evenly across the days remaining before `examDate` (stopping 3 days prior).
+ */
+export async function rebalanceOverdueRevisions(
+  records: PracticeRevision[],
+  examDate = '2027-02-07',
+  dailyCap = 30,
+  today = todayKey(),
+): Promise<number> {
+  const buckets = bucketiseQuestionRevisions(records, today);
+  const due = prioritiseDueRevisions([...buckets.overdue, ...buckets.dueToday]);
+  if (due.length <= dailyCap) return 0;
+
+  const cutoff = addDays(examDate, -3);
+  const tomorrow = addDays(today, 1);
+  const endDay = cutoff > tomorrow ? cutoff : tomorrow;
+  const spanDays = Math.max(
+    1,
+    Math.round((new Date(`${endDay}T00:00:00`).getTime() - new Date(`${tomorrow}T00:00:00`).getTime()) / 86400000) + 1,
+  );
+
+  const excess = due.slice(dailyCap);
+  const nowIso = new Date().toISOString();
+  const updated: PracticeRevision[] = excess.map((r, i) => {
+    const offset = Math.floor((i * spanDays) / excess.length);
+    const nextDue = addDays(tomorrow, Math.min(spanDays - 1, offset));
+    return {
+      ...r,
+      next_due: nextDue,
+      manual_override: true,
+      reason: `Backlog spread across ${spanDays}d window before ${examDate}.`,
+      updated_at: nowIso,
+    };
+  });
+  await idbPutMany(IDB_STORES.REVISION, updated);
+  return updated.length;
 }

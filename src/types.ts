@@ -663,6 +663,9 @@ export interface PracticeSettings {
     guessMultiplier: number;
     slowAnswerSeconds: number;
     unansweredIsMiss: boolean;
+    scope?: 'weak_only' | 'all';
+    examDate?: string | null;
+    dailyCap?: number;
   };
   repeatPolicy: {
     preferUnseen: boolean;

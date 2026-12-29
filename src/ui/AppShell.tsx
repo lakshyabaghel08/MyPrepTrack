@@ -29,7 +29,7 @@ interface HubDef {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [route, navigateTo] = useRoute();
   const { db, updateSettings, authState, syncStatus, flushSync } = useStore();
-  const { mistakes, revisions, tests } = usePractice();
+  const { questionIndex, mistakes, revisions, tests } = usePractice();
   const timer = useFocusTimer();
   const { push } = useToast();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -102,9 +102,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [drawerOpen, closeDrawer]);
 
   const stats = useMemo(() => dashboardStats(db), [db]);
-  const revBuckets = useMemo(() => bucketiseQuestionRevisions(revisions), [revisions]);
+  const validRevs = useMemo(() => revisions.filter((r) => questionIndex.has(r.question_id)), [revisions, questionIndex]);
+  const revBuckets = useMemo(() => bucketiseQuestionRevisions(validRevs), [validRevs]);
   const dueQRev = revBuckets.overdue.length + revBuckets.dueToday.length;
-  const openMistakes = useMemo(() => mistakes.filter((m) => m.status === 'open').length, [mistakes]);
+  const openMistakes = useMemo(() => mistakes.filter((m) => m.status === 'open' && questionIndex.has(m.question_id)).length, [mistakes, questionIndex]);
   const unfinishedTest = useMemo(() => tests.find((t) => t.status === 'in_progress' || t.status === 'paused'), [tests]);
 
   const track = db.settings.examTrack;

@@ -87,12 +87,23 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
       idbGetAll<PracticeRevision>(IDB_STORES.REVISION),
       idbGetAll<MppscSyllabusProgressRow>(IDB_STORES.MPPSC_SYLLABUS_PROGRESS),
     ]);
+    const qIds = new Set(qRows.map((q) => q.id));
+    const validRevs = qIds.size > 0 ? rRows.filter((r) => qIds.has(r.question_id)) : rRows;
+    const validMistakes = qIds.size > 0 ? mRows.filter((m) => qIds.has(m.question_id)) : mRows;
+    if (qIds.size > 0 && (validRevs.length !== rRows.length || validMistakes.length !== mRows.length)) {
+      const staleRevs = rRows.filter((r) => !qIds.has(r.question_id));
+      const staleMistakes = mRows.filter((m) => !qIds.has(m.question_id));
+      void Promise.all([
+        ...staleRevs.map((r) => idbRemove(IDB_STORES.REVISION, r.question_id)),
+        ...staleMistakes.map((m) => idbRemove(IDB_STORES.MISTAKES, m.key)),
+      ]).catch(() => {});
+    }
     setAllPapers(pRows);
     setAllMetas(qRows.map(buildQuestionMeta));
     setAllTests(tRows.sort((a, b) => b.created_at.localeCompare(a.created_at)));
     setAllAttempts(aRows);
-    setAllMistakes(mRows.sort((a, b) => (b.last_seen_at || '').localeCompare(a.last_seen_at || '')));
-    setAllRevisions(rRows);
+    setAllMistakes(validMistakes.sort((a, b) => (b.last_seen_at || '').localeCompare(a.last_seen_at || '')));
+    setAllRevisions(validRevs);
     const sylMap: Record<string, MppscSyllabusProgressRow> = {};
     for (const row of sRows) sylMap[row.node_id] = row;
     setMppscSyllabusProgress(sylMap);
@@ -157,9 +168,14 @@ export function PracticeProvider({ children }: { children: React.ReactNode }) {
   }, [reloadFromIdb]);
 
   const deleteQuestionRecord = useCallback(async (id: string) => {
-    await idbRemove(IDB_STORES.QUESTIONS, id);
+    const staleMistakes = allMistakes.filter((m) => m.question_id === id);
+    await Promise.all([
+      idbRemove(IDB_STORES.QUESTIONS, id),
+      removeQuestionRevision(id),
+      ...staleMistakes.map((m) => idbRemove(IDB_STORES.MISTAKES, m.key)),
+    ]);
     await reloadFromIdb();
-  }, [reloadFromIdb]);
+  }, [allMistakes, reloadFromIdb]);
 
   const startPracticeTest = useCallback(async (args: Parameters<typeof createPracticeTest>[0]) => {
     const test = await createPracticeTest({ ...args, examTrack: args.examTrack ?? activeBankExam, settings: db.settings.practice });
