@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'mypreptrack-shell-v1';
-const RUNTIME_CACHE = 'mypreptrack-runtime-v1';
+const SHELL_CACHE = 'mypreptrack-shell-v2';
+const RUNTIME_CACHE = 'mypreptrack-runtime-v2';
 
 const CORE_ASSETS = [
   './',
@@ -43,10 +43,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigation & JSON banks/syllabi
+  // Network-first (bypass HTTP cache on HTML navigation) & JSON banks/syllabi
   if (req.mode === 'navigate' || url.pathname.endsWith('.json')) {
     event.respondWith(
-      fetch(req)
+      fetch(req.mode === 'navigate' ? new Request(req, { cache: 'no-cache' }) : req)
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
