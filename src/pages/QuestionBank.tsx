@@ -12,7 +12,7 @@ import { useToast } from '../ui/toast';
 
 export function QuestionBank() {
   const [, , parsed] = useRoute();
-  const { questionIndex, papers, activeBankExam, setActiveBankExam, reloadFromIdb, updateQuestionRecord, deleteQuestionRecord } = usePractice();
+  const { questionIndex, papers, activeBankExam, setActiveBankExam, reloadFromIdb, getQuestionsByIds, updateQuestionRecord, deleteQuestionRecord } = usePractice();
   const { push } = useToast();
 
   const [tab, setTab] = useState<'import' | 'browse' | 'integrity' | 'duplicates'>(
@@ -211,13 +211,30 @@ export function QuestionBank() {
                     <tr key={m.id}>
                       <td style={{ maxWidth: 380 }}>
                         <div className="small" style={{ fontWeight: 600 }}>{m.stemPreview}</div>
-                        <div className="tiny muted mono">{m.id}</div>
+                        <div className="tiny muted mono">
+                          {m.id}
+                          {m.revision_excluded && <span className="chip warn" style={{ marginLeft: 6 }}>Revision skipped</span>}
+                        </div>
                       </td>
                       <td><span className="chip">{m.subject}</span></td>
                       <td className="small soft">{m.topic || '—'}</td>
                       <td className="num">{m.year ?? '—'}</td>
                       <td>
                         <div className="actions">
+                          {m.revision_excluded && (
+                            <button
+                              className="btn xs ok"
+                              onClick={async () => {
+                                const map = await getQuestionsByIds([m.id]);
+                                const q = map.get(m.id);
+                                if (!q) return;
+                                await updateQuestionRecord({ ...q, revision_excluded: false, updated_at: new Date().toISOString() });
+                                push('Question restored to revision & Smart Practice', 'ok');
+                              }}
+                            >
+                              Restore
+                            </button>
+                          )}
                           <button className="btn xs" onClick={() => void openEditor(m.id)}>Edit</button>
                           <button className="btn xs bad" onClick={() => void deleteQuestionRecord(m.id).then(() => push('Deleted'))}>Delete</button>
                         </div>

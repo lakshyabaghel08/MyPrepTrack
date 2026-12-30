@@ -340,6 +340,7 @@ export interface BankQuestion {
   validation_status?: string;
   is_demonstration?: boolean;
   is_cancelled?: boolean;
+  revision_excluded?: boolean;
   metadata?: Record<string, unknown>;
   fingerprint: string;
   text_key: string;
@@ -368,6 +369,7 @@ export interface QuestionIndexMeta {
   needsAttention: boolean;
   demonstration: boolean;
   cancelled: boolean;
+  revision_excluded?: boolean;
   fingerprint: string;
   text_key: string;
   stemPreview: string;
@@ -422,6 +424,7 @@ export interface QuestionResponse {
   revealed: boolean;
   answered_at: string | null;
   visits: number;
+  exclude_from_revision?: boolean;
 }
 
 export interface PracticeTest {

@@ -12,7 +12,7 @@ import type {
 import { uid } from '../lib/id';
 import { DEFAULT_PRACTICE_SETTINGS, IDB_STORES } from './constants';
 import { idbCountByIndex, idbGet, idbGetAll, idbGetByIndex, idbPut, idbPutMany, idbRemove } from './idb';
-import { applyAttemptToQuestionSchedule } from './revision';
+import { applyAttemptToQuestionSchedule, removeQuestionRevision } from './revision';
 
 export const attemptId = (testId: string, questionId: string) => `${testId}::${questionId}`;
 export const mistakeKey = (questionId: string, type: string) => `${questionId}::${type}`;
@@ -40,8 +40,15 @@ export async function recordPracticeAttempts({
     firstFlags.set(row.question_id, cnt === 0);
   }
 
+  const excludedIds = new Set<string>();
   for (const row of result.per_question) {
     const q = questions.get(row.question_id);
+    const resp = test.responses?.[row.question_id];
+    const isExcluded = Boolean(resp?.exclude_from_revision || q?.revision_excluded);
+    if (isExcluded) excludedIds.add(row.question_id);
+    if (resp?.exclude_from_revision && q && !q.revision_excluded) {
+      await idbPut(IDB_STORES.QUESTIONS, { ...q, revision_excluded: true, updated_at: createdAt });
+    }
     attempts.push({
       id: attemptId(test.id, row.question_id),
       exam_track: examTrack,
@@ -75,11 +82,17 @@ export async function recordPracticeAttempts({
   }
 
   await idbPutMany(IDB_STORES.ATTEMPTS, attempts);
-  const mistakesTouched = await updateMistakes({ test, result, metaIndex, createdAt });
+  for (const qid of excludedIds) {
+    await removeQuestionRevision(qid);
+    const existingMistakes = await idbGetByIndex<PracticeMistake>(IDB_STORES.MISTAKES, 'question_id', qid);
+    for (const m of existingMistakes) await idbRemove(IDB_STORES.MISTAKES, m.key);
+  }
+  const mistakesTouched = await updateMistakes({ test, result, metaIndex, createdAt, excludedIds });
   const revisionUpdates = [];
   const scope = settings.revision?.scope ?? 'weak_only';
   const slowSec = settings.revision?.slowAnswerSeconds ?? 120;
   for (const att of attempts) {
+    if (excludedIds.has(att.question_id)) continue;
     const isEasyNew =
       scope === 'weak_only' &&
       att.outcome === 'correct' &&
@@ -100,11 +113,13 @@ async function updateMistakes({
   result,
   metaIndex,
   createdAt,
+  excludedIds,
 }: {
   test: PracticeTest;
   result: TestResult;
   metaIndex: Map<string, QuestionIndexMeta>;
   createdAt: string;
+  excludedIds: Set<string>;
 }): Promise<PracticeMistake[]> {
   const touched: PracticeMistake[] = [];
   const examTrack: PracticeExamId = test.exam_track || 'mppsc';
@@ -112,6 +127,7 @@ async function updateMistakes({
 
   for (const row of result.per_question) {
     const qid = row.question_id;
+    if (excludedIds.has(qid)) continue;
     const meta = metaIndex.get(qid);
     const attempted = Boolean(row.selected && row.selected.length);
 

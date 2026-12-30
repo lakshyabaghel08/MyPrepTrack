@@ -237,7 +237,7 @@ export function smartPracticePlan({
   const rng = makeRng(seed);
   const today = new Date().toISOString().slice(0, 10);
   const byId = new Map(metas.map((m) => [m.id, m]));
-  const allCandidates = metas.filter((m) => includeDemonstration || !m.demonstration);
+  const allCandidates = metas.filter((m) => !m.revision_excluded && (includeDemonstration || !m.demonstration));
 
   const cooldownMs = (repeatPolicy.cooldownDays ?? 3) * 86400000;
   const coolingIds = new Set(
@@ -249,7 +249,7 @@ export function smartPracticePlan({
   const coveragePool = candidates.length ? candidates : allCandidates;
 
   const revisionDue = revisionRecords
-    .filter((r) => r.next_due && r.next_due <= today && byId.has(r.question_id))
+    .filter((r) => r.next_due && r.next_due <= today && byId.has(r.question_id) && !byId.get(r.question_id)!.revision_excluded)
     .map((r) => byId.get(r.question_id)!);
 
   const mistakes = allCandidates

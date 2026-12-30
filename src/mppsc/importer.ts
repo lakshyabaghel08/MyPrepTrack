@@ -241,6 +241,7 @@ export function buildQuestionMeta(q: BankQuestion): QuestionIndexMeta {
     needsAttention: integrity.needsAttention,
     demonstration: Boolean(q.is_demonstration),
     cancelled: Boolean(q.is_cancelled || q.metadata?.is_cancelled || q.metadata?.cancelled),
+    revision_excluded: Boolean(q.revision_excluded),
     fingerprint: q.fingerprint,
     text_key: q.text_key,
     stemPreview: stem.slice(0, 140),

@@ -204,6 +204,15 @@ export function TestRunner() {
       } else if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'p') {
         e.preventDefault();
         goTo(test.current_index - 1);
+      } else if (e.key === '0' || e.code === 'Numpad0') {
+        if (test.config.feedback_mode === 'learning') {
+          e.preventDefault();
+          mutateResponse(currentQId, { revealed: true });
+        }
+      } else if (e.key.toLowerCase() === 'x') {
+        e.preventDefault();
+        const curExcl = currentResponse.exclude_from_revision ?? Boolean(q?.revision_excluded);
+        mutateResponse(currentQId, { exclude_from_revision: !curExcl });
       } else if (e.key.toLowerCase() === 'f') {
         e.preventDefault();
         mutateResponse(currentQId, { flagged: !currentResponse.flagged });
@@ -235,7 +244,7 @@ export function TestRunner() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [test, questions, currentQId, currentResponse.flagged, currentResponse.selected, currentResponse.revealed, currentResponse.confidence, goTo, mutateResponse]);
+  }, [test, questions, currentQId, currentResponse.flagged, currentResponse.selected, currentResponse.revealed, currentResponse.confidence, currentResponse.exclude_from_revision, goTo, mutateResponse]);
 
   if (loading) return <Card className="card-pad"><div className="small muted">Preparing test runner…</div></Card>;
   if (!test || !currentQuestion) {
@@ -341,7 +350,17 @@ export function TestRunner() {
               {currentQuestion.year && <span className="chip">{currentQuestion.year}</span>}
               {currentQuestion.is_demonstration && <span className="chip warn">Demo</span>}
             </div>
-            <div className="row" style={{ gap: 6 }}>
+            <div className="row wrap" style={{ gap: 6 }}>
+              <button
+                className={`btn xs ${(currentResponse.exclude_from_revision ?? Boolean(currentQuestion.revision_excluded)) ? 'bad' : ''}`}
+                onClick={() => {
+                  const curExcl = currentResponse.exclude_from_revision ?? Boolean(currentQuestion.revision_excluded);
+                  mutateResponse(currentQId, { exclude_from_revision: !curExcl });
+                }}
+                title="Exclude from Revision, Mistake Book & Smart Practice (Shortcut: X)"
+              >
+                {(currentResponse.exclude_from_revision ?? Boolean(currentQuestion.revision_excluded)) ? '⊘ Skipped Rev (X)' : 'Skip Rev (X)'}
+              </button>
               <button
                 className={`btn xs ${currentResponse.flagged ? 'warn' : ''}`}
                 onClick={() => mutateResponse(currentQId, { flagged: !currentResponse.flagged })}
@@ -401,8 +420,8 @@ export function TestRunner() {
                 ← Prev
               </button>
               {test.config.feedback_mode === 'learning' && !currentResponse.revealed && (
-                <button className="btn sm geo" onClick={() => mutateResponse(currentQId, { revealed: true })}>
-                  Check Answer
+                <button className="btn sm geo" onClick={() => mutateResponse(currentQId, { revealed: true })} title="Shortcut: 0 / Numpad 0">
+                  Check Answer (0)
                 </button>
               )}
               <button className="btn sm primary" disabled={test.current_index >= test.question_ids.length - 1} onClick={() => goTo(test.current_index + 1)}>
