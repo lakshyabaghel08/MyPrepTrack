@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-density="comfortable">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="description" content="PrePTracK — Unified UPSC CSE & MPPSC preparation, PYQ test engine, spaced repetition, and deep Focus." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8FAFC" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1120" />
+  <meta id="themeColorMeta" name="theme-color" content="#F8FAFC" />
+  <title>PrePTracK — UPSC & MPPSC Preparation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="./icons/favicon-16.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('mpt.theme') || localStorage.getItem('mup.theme');
+        if (!t) {
+          var sysLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+          t = sysLight ? 'light' : 'dark';
+        }
+        if (t !== 'light' && t !== 'dark') t = 'light';
+        document.documentElement.dataset.theme = t;
+        var d = localStorage.getItem('mpt.density') || 'comfortable';
+        document.documentElement.dataset.density = d === 'compact' ? 'compact' : 'comfortable';
+        var meta = document.getElementById('themeColorMeta');
+        if (meta) meta.setAttribute('content', t === 'dark' ? '#0B1120' : '#F8FAFC');
+      } catch (e) {}
+    })();
+  </script>
+  <script type="module" crossorigin src="/MyPrepTrack/assets/index-7qYuZ1dh.js"></script>
+  <link rel="stylesheet" crossorigin href="/MyPrepTrack/assets/index-B0ta14HY.css">
+</head>
+<body>
+  <div id="root"></div>
+</body>
+</html>
